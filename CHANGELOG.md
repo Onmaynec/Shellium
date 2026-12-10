@@ -7,7 +7,7 @@
 - Opt-in history prediction with conflict-aware restoration, session history aggregates and prompt latency benchmark.
 - Session-only automatic context profile selection using explicit rules, cached resolution and fallback.
 - Human-readable Windows path cleanup, integration tests for both PowerShell editions and documentation.
-- Clink remains separately managed; editor behavior requires interactive verification.
+- Optional Clink static command completion adapter; Clink remains separately managed and editor behavior requires interactive verification.
 
 ## v0.4.0 — Developer Context & System Intelligence
 

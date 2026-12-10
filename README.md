@@ -146,7 +146,7 @@ Measure-ShelliumPrompt
 
 ```
 
-The CLI supports bookmark, favorite and alias catalogs. Optional PSReadLine prediction and favorite insertion never execute saved command text automatically. See [Productivity](docs/PRODUCTIVITY.md) for commands, context rules and limitations.
+The CLI supports bookmark, favorite and alias catalogs. Optional PSReadLine prediction and favorite insertion never execute saved command text automatically. An optional Clink Lua adapter provides CMD command completion. See [Productivity](docs/PRODUCTIVITY.md) for commands, context rules and limitations.
 
 ## Configuration
 

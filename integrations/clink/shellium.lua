@@ -1,0 +1,26 @@
+-- Optional Clink completion adapter. No shell execution or history access.
+if not clink or not clink.argmatcher then return end
+local function catalog()
+    return clink.argmatcher():addarg({"add", "list", "show", "remove"}):addflags("--json", "--help")
+end
+local function theme()
+    return clink.argmatcher():addarg({"list","validate","import","export","apply","reset","show","new","capabilities","resolve","preview"})
+end
+local function register(name)
+    clink.argmatcher(name):addflags("--help","--version","--config","--profile"):addarg({
+        "bookmark"..catalog(),
+        "favorite"..catalog(),
+        "alias"..catalog(),
+        "theme"..theme(),
+        "profile"..clink.argmatcher():addarg({"list","create","show","switch"}),
+        "context"..clink.argmatcher():addarg({"inspect","tools","git","profile"}),
+        "system"..clink.argmatcher():addflags("--cpu","--json"),
+        "terminal"..clink.argmatcher():addarg({"list","detect","show","validate","new","preview","export","install","status","backup","remove"}),
+        "startup"..clink.argmatcher():addarg({"list","preview","new","validate","enable","status","render","disable"}),
+        "doctor"..clink.argmatcher():addflags("--json"),
+        "config"..clink.argmatcher():addarg({"validate"}),
+        "cmd"..clink.argmatcher():addarg({"status"})
+    })
+end
+register("shellium")
+register("shellium.exe")

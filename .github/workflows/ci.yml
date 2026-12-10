@@ -66,5 +66,6 @@ jobs:
             docs/
             integrations/powershell/
             integrations/cmd/
+            integrations/clink/
             installer/
           if-no-files-found: error
