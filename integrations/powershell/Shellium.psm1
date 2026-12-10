@@ -504,8 +504,6 @@ function Get-ShelliumSession {
 
 # Optional interactive presentation and editing layer. No arbitrary command interception.
 $script:ExperienceKeys = @()
-$script:SystemInfoHook = $null
-$script:CliHook = $null
 $script:ProgressEnabled = $true
 
 function Enable-ShelliumKeys {
@@ -560,13 +558,13 @@ function Get-ShelliumKeys {
 function Write-ShelliumLabel {
     param([string]$Name,[object]$Value)
     $safe=ConvertTo-ShelliumSafeText ([string]$Value) $false
-    Write-Host ('  {0,-18}' -f $Name) -ForegroundColor DarkCyan -NoNewline
+    Write-ShelliumPaint ('  {0,-18}' -f $Name) DarkCyan -NoNewline
     Write-Host " $safe"
 }
 function Write-ShelliumSection {
     param([string]$Name)
     Write-Host ""
-    Write-Host ("  [ {0} ]" -f $Name) -ForegroundColor Magenta
+    Write-ShelliumPaint ("  [ {0} ]" -f $Name) Magenta
 }
 function Show-ShelliumSystemInfo {
     [CmdletBinding()]
@@ -592,9 +590,7 @@ function Show-ShelliumSystemInfo {
         $data=[pscustomobject]@{ OS=$os.Caption; Version=$os.Version; Build=$os.BuildNumber; Installed=$os.InstallDate; Boot=$os.LastBootUpTime; Uptime=$up; TimeZone=(Get-TimeZone).DisplayName; Manufacturer=$cs.Manufacturer; Model=$cs.Model; CPU=$cpu.Name; ClockMHz=$cpu.MaxClockSpeed; BIOS=$bios.SMBIOSBIOSVersion; BIOSDate=$bios.ReleaseDate; TotalMiB=[Math]::Round($total/1024); FreeMiB=[Math]::Round($free/1024); UsedPercent=$percent; HotFixes=$fixes; UpdatesKnown=$updatesKnown }
     } finally { Write-Progress -Id 451 -Activity 'Shellium' -Completed; $ProgressPreference=$oldProgress }
     if ($AsObject) { return $data }
-    Write-Host ""
-    Write-Host "  SHELLIUM  /  СИСТЕМНАЯ ИНФОРМАЦИЯ" -ForegroundColor Cyan
-    Write-Host "  =================================" -ForegroundColor DarkGray
+    Write-ShelliumTitle "СИСТЕМНАЯ ИНФОРМАЦИЯ"
     Write-ShelliumSection 'ОПЕРАЦИОННАЯ СИСТЕМА'
     Write-ShelliumLabel 'ОС' $data.OS
     Write-ShelliumLabel 'Версия' "$($data.Version) / $($data.Build)"
@@ -608,28 +604,26 @@ function Show-ShelliumSystemInfo {
     Write-ShelliumLabel 'Процессор' "$($data.CPU) / $($data.ClockMHz) MHz"
     Write-ShelliumLabel 'BIOS' "$($data.BIOS) / $($data.BIOSDate)"
     Write-ShelliumLabel 'Память' "$($data.TotalMiB) MiB, свободно $($data.FreeMiB) MiB"
-    $fill=[int][Math]::Round($percent/5)
-    $color=if ($percent -ge 90) {'Red'} elseif ($percent -ge 75) {'Yellow'} else {'Green'}
-    Write-Host ('  RAM  [{0}{1}] {2}%' -f ('█' * $fill),('░' * (20-$fill)),$percent) -ForegroundColor $color
+    Write-ShelliumGauge RAM $percent
     Write-ShelliumSection 'ОБНОВЛЕНИЯ WINDOWS'
-    if ($updatesKnown) { Write-Host ('  ' + (ConvertTo-ShelliumSafeText ($fixes -join ' | ') $false)) -ForegroundColor Yellow }
-    else { Write-Host '  Данные недоступны.' -ForegroundColor DarkGray }
-    Write-Host '  Полный оригинальный отчёт: systeminfo.exe' -ForegroundColor DarkGray
+    if ($updatesKnown) { Write-ShelliumPaint ('  ' + (ConvertTo-ShelliumSafeText ($fixes -join ' | ') $false)) Yellow }
+    else { Write-ShelliumPaint '  Данные недоступны.' DarkGray }
+    Write-ShelliumPaint '  Полный оригинальный отчёт: systeminfo.exe' DarkGray
     Write-Host ""
 }
 function Show-ShelliumDirectory {
     [CmdletBinding()]
     param([string]$Path='.',[switch]$Force)
     $items=@(Get-ChildItem -LiteralPath $Path -Force:$Force -ErrorAction Stop)
-    Write-Host ('  ФАЙЛЫ  /  ' + (ConvertTo-ShelliumSafeText $Path $false)) -ForegroundColor Cyan
+    Write-ShelliumTitle ('ФАЙЛЫ / ' + (ConvertTo-ShelliumSafeText $Path $false))
     foreach ($item in $items) {
         $type=if ($item.PSIsContainer) {'DIR '} else {'FILE'}
         $color=if ($item.PSIsContainer) {'Cyan'} else {'White'}
         $name=ConvertTo-ShelliumSafeText $item.Name $false
         $size=if ($item.PSIsContainer) {'-'} else { '{0:N0} B' -f $item.Length }
-        Write-Host ('  {0}  {1,14}  {2}' -f $type,$size,$name) -ForegroundColor $color
+        Write-ShelliumPaint ('  {0}  {1,14}  {2}' -f $type,$size,$name) $color
     }
-    Write-Host ('  Всего: {0}' -f $items.Count) -ForegroundColor DarkGray
+    Write-ShelliumPaint ('  Всего: {0}' -f $items.Count) DarkGray
 }
 function Invoke-ShelliumCmd {
     [CmdletBinding()]
@@ -647,56 +641,215 @@ function Open-ShelliumStudio {
     $cliArgs+='studio'
     & $script:Session.Binary @cliArgs
 }
+
+# Shared presentation primitives. Explicit reports use objects, not localized
+# native command output. No delays are inserted to imitate progress.
+$script:PresentationStyle='modern'
+$script:PresentationModules=@{}
+$script:PresentationDefinitions=@{}
+function Set-ShelliumPresentationStyle {
+    [CmdletBinding()]
+    param([ValidateSet('modern','minimal','mono')][string]$Style='modern',[switch]$NoAnimation)
+    $script:PresentationStyle=$Style
+    $script:ProgressEnabled=-not $NoAnimation
+}
+function Get-ShelliumPresentationStatus {
+    [CmdletBinding()]
+    param()
+    [pscustomobject]@{ Style=$script:PresentationStyle; Animation=$script:ProgressEnabled; Commands=@($script:PresentationModules.Keys | Sort-Object); Version='0.6.2' }
+}
+function Write-ShelliumPaint {
+    param([string]$Text,[ConsoleColor]$Color='White',[switch]$NoNewline)
+    if ($script:PresentationStyle -eq 'mono' -or ($null -ne $script:Session -and -not $script:Session.UseColor)) {
+        Write-Host $Text -NoNewline:$NoNewline
+    } else { Write-Host $Text -ForegroundColor $Color -NoNewline:$NoNewline }
+}
+function Write-ShelliumTitle {
+    param([string]$Title)
+    Write-Host ''
+    Write-ShelliumPaint "  SHELLIUM / $Title" Cyan
+    if ($script:PresentationStyle -eq 'modern') { Write-ShelliumPaint ('  '+('─'*48)) DarkGray }
+}
+function Write-ShelliumProgress {
+    param([int]$Id,[string]$Activity,[string]$Status,[int]$Percent,[switch]$Completed)
+    if ($script:ProgressEnabled -and $script:PresentationStyle -ne 'mono' -and -not [Console]::IsOutputRedirected) {
+        if ($Completed) { Write-Progress -Id $Id -Activity $Activity -Completed }
+        else { Write-Progress -Id $Id -Activity $Activity -Status $Status -PercentComplete $Percent }
+    }
+}
+function Write-ShelliumGauge {
+    param([string]$Label,[double]$Percent)
+    $p=[Math]::Min(100,[Math]::Max(0,$Percent))
+    $count=[int][Math]::Round($p/5)
+    $color=if ($p -ge 90) {'Red'} elseif ($p -ge 75) {'Yellow'} else {'Green'}
+    if ($script:PresentationStyle -eq 'modern') {
+        Write-ShelliumPaint ('  {0,-8} [{1}{2}] {3:N1}%' -f $Label,('█'*$count),('░'*(20-$count)),$p) $color
+    } else { Write-ShelliumPaint ('  {0,-8} {1:N1}%' -f $Label,$p) $color }
+}
+function Show-ShelliumNetwork {
+    [CmdletBinding()]
+    param([switch]$AsObject)
+    $id=452
+    try {
+        if (-not $AsObject) { Write-ShelliumProgress $id 'Shellium | Сеть' 'Чтение адаптеров' 30 }
+        $items=@(Get-CimInstance Win32_NetworkAdapterConfiguration -Filter 'IPEnabled = TRUE' -OperationTimeoutSec 8 -ErrorAction Stop | ForEach-Object {
+            [pscustomobject]@{ Name=$_.Description; Index=$_.InterfaceIndex; Addresses=@($_.IPAddress); Gateway=@($_.DefaultIPGateway); DHCP=$_.DHCPEnabled }
+        })
+    } finally { if (-not $AsObject) { Write-ShelliumProgress $id 'Shellium | Сеть' '' 100 -Completed } }
+    if ($AsObject) { return $items }
+    Write-ShelliumTitle 'СЕТЕВЫЕ ПОДКЛЮЧЕНИЯ'
+    foreach ($item in $items) {
+        Write-ShelliumSection (ConvertTo-ShelliumSafeText $item.Name $false)
+        Write-ShelliumLabel 'IP' ($item.Addresses -join ', ')
+        Write-ShelliumLabel 'Шлюз' ($item.Gateway -join ', ')
+        Write-ShelliumLabel 'DHCP' $(if ($item.DHCP) {'Да'} else {'Нет'})
+    }
+    Write-ShelliumPaint ('  Активных конфигураций: '+$items.Count) DarkGray
+}
+function Show-ShelliumProcesses {
+    [CmdletBinding()]
+    param([ValidateRange(1,500)][int]$Top=20,[switch]$AsObject)
+    $items=@(Get-Process -ErrorAction SilentlyContinue | Sort-Object WorkingSet64 -Descending | Select-Object -First $Top | ForEach-Object {
+        [pscustomobject]@{ Id=$_.Id; Name=$_.ProcessName; MemoryMiB=[Math]::Round($_.WorkingSet64/1MB,1); CpuSeconds=$_.CPU }
+    })
+    if ($AsObject) { return $items }
+    Write-ShelliumTitle "ПРОЦЕССЫ / TOP $Top ПО ПАМЯТИ"
+    Write-ShelliumPaint ('  {0,7}  {1,12}  {2}' -f 'PID','RAM MiB','Имя') DarkCyan
+    foreach ($item in $items) {
+        Write-ShelliumPaint ('  {0,7}  {1,12:N1}  {2}' -f $item.Id,$item.MemoryMiB,(ConvertTo-ShelliumSafeText $item.Name $false)) $(if ($item.MemoryMiB -ge 512) {'Yellow'} else {'White'})
+    }
+    Write-ShelliumPaint '  Полный список: tasklist.exe' DarkGray
+}
+function Show-ShelliumPing {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][ValidatePattern('^[a-zA-Z0-9][a-zA-Z0-9.:%_-]{0,252}$')][string]$ComputerName,
+        [ValidateRange(1,10)][int]$Count=4,[switch]$AsObject)
+    $client=New-Object System.Net.NetworkInformation.Ping
+    $samples=@()
+    try {
+        if (-not $AsObject) { Write-ShelliumTitle ('PING / '+$ComputerName) }
+        for ($i=1;$i -le $Count;$i++) {
+            if (-not $AsObject) { Write-ShelliumProgress 453 'Shellium | Ping' "$i / $Count" ([int](100*($i-1)/$Count)) }
+            try {
+                $reply=$client.Send($ComputerName,1500)
+                $ok=$reply.Status -eq [System.Net.NetworkInformation.IPStatus]::Success
+                $item=[pscustomobject]@{ Sequence=$i; Success=$ok; Status=$reply.Status.ToString(); Milliseconds=$(if ($ok) {$reply.RoundtripTime} else {$null}) }
+            } catch { $item=[pscustomobject]@{ Sequence=$i; Success=$false; Status='Error'; Milliseconds=$null } }
+            $samples+=$item
+            if (-not $AsObject) {
+                if ($item.Success) { Write-ShelliumPaint ("  [$i/$Count] OK  $($item.Milliseconds) ms") Green }
+                else { Write-ShelliumPaint ("  [$i/$Count] $($item.Status)") Yellow }
+            }
+        }
+    } finally {
+        $client.Dispose()
+        if (-not $AsObject) { Write-ShelliumProgress 453 'Shellium | Ping' '' 100 -Completed }
+    }
+    if ($AsObject) { return $samples }
+    $success=@($samples | Where-Object Success)
+    Write-ShelliumGauge 'Потери' (100*($Count-$success.Count)/$Count)
+    if ($success.Count) { Write-ShelliumLabel 'Среднее, мс' ([Math]::Round(($success | Measure-Object Milliseconds -Average).Average,1)) }
+}
+function Show-ShelliumGitStatus {
+    [CmdletBinding()]
+    param([string]$Path='.',[switch]$Trusted)
+    if (-not $Trusted) { throw 'Use -Trusted only in a repository you trust.' }
+    $git=Get-Command git.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1
+    $directory=(Get-Item -LiteralPath $Path -ErrorAction Stop).FullName
+    $saved=Get-Variable LASTEXITCODE -Scope Global -ErrorAction SilentlyContinue
+    if ($null -ne $saved) { $savedValue=$saved.Value }
+    try {
+        $lines=@(& $git.Source -C $directory -c core.fsmonitor=false -c core.hooksPath=/dev/null status --short --branch --untracked-files=normal)
+        if ($LASTEXITCODE -ne 0) { throw 'Git status failed.' }
+    } finally {
+        if ($null -ne $saved) { Set-Variable LASTEXITCODE -Scope Global -Value $savedValue }
+        else { Remove-Variable LASTEXITCODE -Scope Global -ErrorAction SilentlyContinue }
+    }
+    Write-ShelliumTitle 'GIT / СОСТОЯНИЕ'
+    foreach ($line in $lines) {
+        $safe=ConvertTo-ShelliumSafeText $line $false
+        $color=if ($line.StartsWith('##')) {'Cyan'} elseif ($line.StartsWith('??')) {'Yellow'} elseif ($line.StartsWith(' D') -or $line.StartsWith('D ')) {'Red'} else {'Green'}
+        Write-ShelliumPaint "  $safe" $color
+    }
+    Write-ShelliumPaint '  Оригинал: git status' DarkGray
+}
+function New-ShelliumCommandModule {
+    param([string]$Name,[scriptblock]$Handler)
+    # A separate imported module owns each command; removing that module uses
+    # PowerShell's supported export lifecycle rather than scoped provider deletion.
+    $module=New-Module -Name ('ShelliumCommand_'+$Name+'_'+[guid]::NewGuid().ToString('N')) -ArgumentList $Handler,$Name -ScriptBlock {
+        param($Handler,$Name)
+        $script:Handler=$Handler
+        function systeminfo { & $script:Handler $MyInvocation @args }
+        function ipconfig { & $script:Handler $MyInvocation @args }
+        function tasklist { & $script:Handler $MyInvocation @args }
+        function shellium { & $script:Handler $MyInvocation @args }
+        Export-ModuleMember -Function $Name
+    }
+    Import-Module -ModuleInfo $module -Global -DisableNameChecking -ErrorAction Stop
+    $script:PresentationModules[$Name]=$module
+    $script:PresentationDefinitions[$Name]=(Get-Command $Name -CommandType Function -ErrorAction Stop | Select-Object -First 1).Definition
+}
+function Test-ShelliumDirectCall {
+    param($Invocation,[object[]]$Arguments,[string]$Name)
+    # Only a simple standalone interactive line. Unknown hosts, scripts,
+    # pipes, assignments, call operators and all redirections stay native.
+    if ($Arguments.Count -ne 0 -or $Invocation.ScriptName -or $Invocation.PipelineLength -gt 1 -or [Console]::IsOutputRedirected) { return $false }
+    return ($Invocation.Line -match ('^\s*'+[regex]::Escape($Name)+'\s*$'))
+}
 function Enable-ShelliumPresentation {
     [CmdletBinding()]
-    param([switch]$NoAnimation)
-    $script:ProgressEnabled=-not $NoAnimation
-    if ($null -eq $script:CliHook -and $null -ne $script:Session -and -not (Get-Command shellium -ErrorAction SilentlyContinue)) {
-        $cliBody={
+    param([switch]$NoAnimation,[ValidateSet('modern','minimal','mono')][string]$Style='modern')
+    Set-ShelliumPresentationStyle -Style $Style -NoAnimation:$NoAnimation
+    if ($null -eq $script:Session) { throw 'Enable-Shellium first.' }
+    $handlers=@{
+        shellium={
+            param($Invocation)
             if ($null -eq $script:Session) { throw 'Enable-Shellium first.' }
             $cliArgs=@()
             if ($script:Session.ConfigPath) { $cliArgs+=@('--config',$script:Session.ConfigPath) }
             $cliArgs+=@($args)
             & $script:Session.Binary @cliArgs
         }
-        $marker='# Shellium CLI '+[guid]::NewGuid().ToString('N')
-        $cliHook=$script:Module.NewBoundScriptBlock([scriptblock]::Create($marker+[Environment]::NewLine+$cliBody.ToString()))
-        Set-Item -LiteralPath 'Function:\global:shellium' -Value $cliHook -ErrorAction Stop
-        $script:CliHook=$marker
-    }
-    if ($null -ne $script:SystemInfoHook) { return }
-    $conflict=Get-Command systeminfo -CommandType Alias,Function,Cmdlet -ErrorAction SilentlyContinue
-    if ($conflict) { Write-Warning 'Existing systeminfo command preserved. Use Show-ShelliumSystemInfo.'; return }
-    $body={
-        if ($args.Count -gt 0 -or $MyInvocation.PipelineLength -gt 1 -or [Console]::IsOutputRedirected) {
-            & (Join-Path ([Environment]::SystemDirectory) 'systeminfo.exe') @args
-            return
+        systeminfo={
+            param($Invocation)
+            if (Test-ShelliumDirectCall $Invocation $args 'systeminfo') { Show-ShelliumSystemInfo -ErrorAction Stop }
+            else { & (Join-Path ([Environment]::SystemDirectory) 'systeminfo.exe') @args }
         }
-        try { Show-ShelliumSystemInfo -ErrorAction Stop }
-        catch { Write-Warning 'Shellium summary unavailable; use systeminfo.exe for the original report.'; throw }
+        ipconfig={
+            param($Invocation)
+            if (Test-ShelliumDirectCall $Invocation $args 'ipconfig') { Show-ShelliumNetwork -ErrorAction Stop }
+            else { & (Join-Path ([Environment]::SystemDirectory) 'ipconfig.exe') @args }
+        }
+        tasklist={
+            param($Invocation)
+            if (Test-ShelliumDirectCall $Invocation $args 'tasklist') { Show-ShelliumProcesses -ErrorAction Stop }
+            else { & (Join-Path ([Environment]::SystemDirectory) 'tasklist.exe') @args }
+        }
     }
-    $marker='# Shellium systeminfo '+[guid]::NewGuid().ToString('N')
-    $hook=$script:Module.NewBoundScriptBlock([scriptblock]::Create($marker+[Environment]::NewLine+$body.ToString()))
-    Set-Item -LiteralPath 'Function:\global:systeminfo' -Value $hook -ErrorAction Stop
-    $script:SystemInfoHook=$marker
+    foreach ($name in @('shellium','systeminfo','ipconfig','tasklist')) {
+        if ($script:PresentationModules.ContainsKey($name)) { continue }
+        $conflict=if ($name -eq 'shellium') { Get-Command $name -ErrorAction SilentlyContinue } else { Get-Command $name -CommandType Alias,Function,Cmdlet -ErrorAction SilentlyContinue }
+        if ($conflict) { Write-Warning "Existing $name command preserved."; continue }
+        New-ShelliumCommandModule $name $handlers[$name]
+    }
 }
 function Disable-ShelliumPresentation {
     [CmdletBinding()]
     param()
-    if ($null -ne $script:CliHook) {
-        $cli=Get-Item -LiteralPath 'Function:\global:shellium' -ErrorAction SilentlyContinue
-        if ($null -ne $cli -and $cli.ScriptBlock.ToString().Contains($script:CliHook)) {
-            Remove-Item -LiteralPath 'Function:\global:shellium' -ErrorAction Stop
+    foreach ($name in @($script:PresentationModules.Keys)) {
+        $module=$script:PresentationModules[$name]
+        $current=Get-Command $name -CommandType Function -ErrorAction SilentlyContinue | Select-Object -First 1
+        # Never delete a user replacement. If the module still owns the
+        # command but its definition changed, leave it alone and report it.
+        if ($null -ne $current -and $current.ModuleName -eq $module.Name -and $current.Definition -cne $script:PresentationDefinitions[$name]) {
+            Write-Warning "Command $name changed externally; preserved."
+            continue
         }
-        $script:CliHook=$null
+        Remove-Module -ModuleInfo $module -ErrorAction Stop
+        $script:PresentationModules.Remove($name)
+        $script:PresentationDefinitions.Remove($name)
     }
-    if ($null -eq $script:SystemInfoHook) { return }
-    $current=Get-Item -LiteralPath 'Function:\global:systeminfo' -ErrorAction SilentlyContinue
-    if ($null -ne $current -and $current.ScriptBlock.ToString().Contains($script:SystemInfoHook)) {
-        Remove-Item -LiteralPath 'Function:\global:systeminfo' -ErrorAction Stop
-    }
-    $script:SystemInfoHook=$null
 }
-
 $ExecutionContext.SessionState.Module.OnRemove = { try { Disable-ShelliumPresentation } finally { try { Disable-ShelliumKeys } finally { try { Disable-ShelliumFavoriteKey } finally { try { Disable-ShelliumSmart } finally { Disable-Shellium } } } } }
-Export-ModuleMember -Function Enable-Shellium, Disable-Shellium, Get-ShelliumSession, Update-ShelliumContext, Jump-Shellium, Save-ShelliumBookmark, Get-ShelliumFavorite, Invoke-ShelliumAlias, Enable-ShelliumSmart, Disable-ShelliumSmart, Get-ShelliumSmartStatus, Get-ShelliumHistoryStats, Measure-ShelliumPrompt, Enable-ShelliumContextProfile, Disable-ShelliumContextProfile, Get-ShelliumBookmark, Insert-ShelliumFavorite, Enable-ShelliumFavoriteKey, Disable-ShelliumFavoriteKey, Enable-ShelliumKeys, Disable-ShelliumKeys, Get-ShelliumKeys, Show-ShelliumSystemInfo, Show-ShelliumDirectory, Invoke-ShelliumCmd, Open-ShelliumStudio, Enable-ShelliumPresentation, Disable-ShelliumPresentation
+Export-ModuleMember -Function Enable-Shellium, Disable-Shellium, Get-ShelliumSession, Update-ShelliumContext, Jump-Shellium, Save-ShelliumBookmark, Get-ShelliumFavorite, Invoke-ShelliumAlias, Enable-ShelliumSmart, Disable-ShelliumSmart, Get-ShelliumSmartStatus, Get-ShelliumHistoryStats, Measure-ShelliumPrompt, Enable-ShelliumContextProfile, Disable-ShelliumContextProfile, Get-ShelliumBookmark, Insert-ShelliumFavorite, Enable-ShelliumFavoriteKey, Disable-ShelliumFavoriteKey, Enable-ShelliumKeys, Disable-ShelliumKeys, Get-ShelliumKeys, Show-ShelliumSystemInfo, Show-ShelliumDirectory, Invoke-ShelliumCmd, Open-ShelliumStudio, Enable-ShelliumPresentation, Disable-ShelliumPresentation, Set-ShelliumPresentationStyle, Get-ShelliumPresentationStatus, Show-ShelliumNetwork, Show-ShelliumProcesses, Show-ShelliumPing, Show-ShelliumGitStatus
