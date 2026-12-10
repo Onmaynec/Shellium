@@ -14,6 +14,11 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+      - name: Verify CMD index line endings
+        shell: bash
+        run: |
+          git ls-files --eol -- '*.cmd'
+          git ls-files --eol -- '*.cmd' | awk '$1 != "i/lf" { bad=1 } END { exit bad }'
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy
