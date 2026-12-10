@@ -194,6 +194,33 @@ pub fn git_status(path: &Path) -> Result<GitStatus,String> {
     Ok(report)
 }
 
+#[derive(Debug, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Rules {
+    schema_version: u32,
+    #[serde(default)]
+    default: Option<String>,
+    rules: Vec<Rule>,
+}
+
+#[derive(Debug, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Rule { kind: String, profile: String }
+
+impl Rules {
+    pub fn parse(text: &str) -> Result<Self,String> {
+        let r: Self = toml::from_str(text).map_err(|_|"invalid context rules TOML")?;
+        if r.schema_version != 1 || r.rules.len()>32 || r.default.as_deref().is_some_and(|n|!crate::themes::valid_name(n))
+            || r.rules.iter().any(|rule| !MARKERS.iter().any(|(_,k)|*k==rule.kind) || !crate::themes::valid_name(&rule.profile)) {
+            return Err("invalid context rules".into());
+        }
+        Ok(r)
+    }
+    pub fn select(&self,kinds:&[&str])->Option<&str> {
+        self.rules.iter().find(|r|kinds.contains(&r.kind.as_str())).map(|r|r.profile.as_str()).or(self.default.as_deref())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

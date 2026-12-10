@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 
 pub const BUILTINS: &[&str] = &[
     "obsidian", "arctic", "cyberpunk", "matrix", "minimal",
-    "midnight", "ember", "ocean", "violet", "forest", "solar", "mono",
+    "midnight", "ember", "ocean", "violet", "forest", "solar", "mono", "workbench",
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -16,6 +16,12 @@ pub enum Segment {
     Date,
     Host,
     Branch,
+    Project,
+    Ram,
+    Battery,
+    Admin,
+    Duration,
+    ExitCode,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -90,8 +96,8 @@ impl ThemeSpec {
         {
             return Err("invalid separator or marker".into());
         }
-        if self.segments.is_empty() || self.segments.len() > 6 || !self.segments.contains(&Segment::Directory) {
-            return Err("theme needs 1–6 segments including directory".into());
+        if self.segments.is_empty() || self.segments.len() > 12 || !self.segments.contains(&Segment::Directory) {
+            return Err("theme needs 1–12 segments including directory".into());
         }
         for (i, segment) in self.segments.iter().enumerate() {
             if self.segments[..i].contains(segment) {
@@ -129,6 +135,7 @@ pub fn builtin(name: &str) -> Option<ThemeSpec> {
         "forest" => ["#86EFAC", "#34D399", "#BEF264"],
         "solar" => ["#FDE68A", "#FACC15", "#FDBA74"],
         "mono" => ["#D4D4D4", "#E5E7EB", "#A3A3A3"],
+        "workbench" => ["#67E8F9", "#A78BFA", "#34D399"],
         _ => return None,
     };
     Some(ThemeSpec {
@@ -138,7 +145,9 @@ pub fn builtin(name: &str) -> Option<ThemeSpec> {
         separator: " | ".into(),
         marker: "❯".into(),
         ascii_marker: ">".into(),
-        segments: vec![Segment::User, Segment::Directory, Segment::Branch],
+        segments: if name == "workbench" {
+            vec![Segment::Directory, Segment::Branch, Segment::Project, Segment::Ram, Segment::Battery, Segment::Admin, Segment::Duration, Segment::ExitCode]
+        } else { vec![Segment::User, Segment::Directory, Segment::Branch] },
         palette: Palette { user: colors[0].into(), directory: colors[1].into(), accent: colors[2].into() },
     })
 }
@@ -167,6 +176,12 @@ pub fn preview(spec: &ThemeSpec, ctx: Context<'_>, color: bool, ascii: bool) -> 
             Segment::Time => (Some("14:30"), 2),
             Segment::Date => (Some("2026-01-01"), 2),
             Segment::Host => (Some("WORKSTATION"), 2),
+            Segment::Project => (Some("rust"), 2),
+            Segment::Ram => (Some("RAM 8.0/16.0 GiB"), 2),
+            Segment::Battery => (Some("BAT 80%"), 2),
+            Segment::Admin => (Some("ADMIN"), 2),
+            Segment::Duration => (Some("42 ms"), 2),
+            Segment::ExitCode => (Some("exit 0"), 2),
         };
         if let Some(value) = value {
             pieces.push(paint(&sanitize(value, ascii), &codes[index], color));
@@ -206,7 +221,7 @@ pub fn cmd_prompt(spec: &ThemeSpec, color: bool) -> Result<String, String> {
             Segment::Directory => ("$P", 1),
             Segment::Time => ("$T", 2),
             Segment::Date => ("$D", 2),
-            Segment::User | Segment::Host | Segment::Branch => continue,
+            _ => continue,
         };
         parts.push(if color { format!("$E[{}m{token}$E[0m", codes[index]) } else { token.into() });
     }

@@ -1,6 +1,39 @@
 # ASCII source for Windows PowerShell 5.1.
 $script:Session = $null
 $script:Module = $ExecutionContext.SessionState.Module
+$script:ContextCache = $null
+$script:SystemCache = $null
+
+function Get-ShelliumCachedData {
+    param($State, [string]$Kind, [string]$Directory)
+    $now = [DateTime]::UtcNow
+    $cache = if ($Kind -eq 'context') { $script:ContextCache } else { $script:SystemCache }
+    $ttl = if ($Kind -eq 'context') { 3 } else { 10 }
+    if ($null -ne $cache -and $cache.Binary -eq $State.Binary -and
+        ($Kind -ne 'context' -or $cache.Directory -eq $Directory) -and
+        ($now - $cache.At).TotalSeconds -lt $ttl) { return $cache.Value }
+    $value = $null
+    $saved = Get-Variable -Name LASTEXITCODE -Scope Global -ErrorAction SilentlyContinue
+    if ($null -ne $saved) { $exitValue = $saved.Value }
+    try {
+        if ($Kind -eq 'context') {
+            # Skip non-filesystem paths and obvious network paths.
+            if ($ExecutionContext.SessionState.Path.CurrentLocation.Provider.Name -ne 'FileSystem' -or $Directory.StartsWith('\\')) { return }
+            $raw = & $State.Binary context inspect --path $Directory --json 2>$null
+        } else {
+            $raw = & $State.Binary system --json 2>$null
+        }
+        if ($LASTEXITCODE -eq 0) { $value = ($raw -join [Environment]::NewLine) | ConvertFrom-Json -ErrorAction Stop }
+    } catch {
+        $value = $null
+    } finally {
+        if ($null -ne $saved) { Set-Variable -Name LASTEXITCODE -Scope Global -Value $exitValue }
+        else { Remove-Variable -Name LASTEXITCODE -Scope Global -ErrorAction SilentlyContinue }
+    }
+    $entry = @{ Binary=$State.Binary; Directory=$Directory; At=$now; Value=$value }
+    if ($Kind -eq 'context') { $script:ContextCache = $entry } else { $script:SystemCache = $entry }
+    return $value
+}
 
 function Get-ShelliumGlobalPrompt {
     Get-Command -Name prompt -CommandType Function -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -40,13 +73,23 @@ function Test-ShelliumOwnership {
     return ($null -ne $current -and $current.ScriptBlock.ToString() -ceq $script:Session.Hook)
 }
 $script:PromptBody = {
+    $previousSuccess = $?
     try {
         $state = $script:Session
         if ($null -eq $state) { return 'PS > ' }
         $spec = $state.Spec
         $parts = @()
+        $directory = $ExecutionContext.SessionState.Path.CurrentLocation.Path
+        $context = $null
+        $system = $null
+        if ($spec.segments -contains 'branch' -or $spec.segments -contains 'project') {
+            $context = Get-ShelliumCachedData $state 'context' $directory
+        }
+        if ($spec.segments -contains 'ram' -or $spec.segments -contains 'battery' -or $spec.segments -contains 'admin') {
+            $system = Get-ShelliumCachedData $state 'system' $directory
+        }
         foreach ($segment in $spec.segments) {
-            if ($segment -eq 'branch') { continue }
+            $value = $null
             $index = 2
             switch ($segment) {
                 'user' { $value = [Environment]::UserName; $index = 0 }
@@ -54,7 +97,25 @@ $script:PromptBody = {
                 'host' { $value = [Environment]::MachineName }
                 'time' { $value = [DateTime]::Now.ToString('HH:mm') }
                 'date' { $value = [DateTime]::Now.ToString('yyyy-MM-dd') }
+                'branch' { if ($context.branch) { $value = 'git:' + $context.branch } }
+                'project' { if ($context.kinds) { $value = $context.kinds -join '+' } }
+                'ram' {
+                    if ($system.ram_total_bytes -gt 0 -and $null -ne $system.ram_available_bytes) {
+                        $value = 'RAM {0:N1}/{1:N1} GiB' -f (($system.ram_total_bytes - $system.ram_available_bytes)/1GB),($system.ram_total_bytes/1GB)
+                    }
+                }
+                'battery' { if ($null -ne $system.battery_percent) { $value = 'BAT ' + $system.battery_percent + '%' } }
+                'admin' { if ($system.elevated -eq $true) { $value = 'ADMIN' } }
+                'duration' {
+                    $last = Get-History -Count 1 -ErrorAction SilentlyContinue
+                    if ($null -ne $last) {
+                        $ms = ($last.EndExecutionTime - $last.StartExecutionTime).TotalMilliseconds
+                        if ($ms -ge 0) { $value = '{0:N0} ms' -f $ms }
+                    }
+                }
+                'exit_code' { $value = if ($previousSuccess) { 'ok' } else { 'failed' } }
             }
+            if ($null -eq $value -or $value -eq '') { continue }
             $safe = ConvertTo-ShelliumSafeText -Text $value -Ascii $state.Ascii
             $parts += Format-ShelliumSegment $safe $spec.codes[$index] $state.UseColor
         }
@@ -115,7 +176,7 @@ function Enable-Shellium {
             $resolved.layout -cnotin @('single_line','multi_line') -or
             @($resolved.codes).Count -ne 3 -or
             @($resolved.segments).Count -lt 1 -or
-            @($resolved.segments).Count -gt 6 -or
+            @($resolved.segments).Count -gt 12 -or
             $resolved.marker -isnot [string] -or $resolved.separator -isnot [string]) {
             throw 'Incompatible Shellium CLI response.'
         }
@@ -125,7 +186,7 @@ function Enable-Shellium {
             }
         }
         foreach ($segment in $resolved.segments) {
-            if ($segment -cnotin @('user','directory','time','date','host','branch')) { throw 'Invalid segment response.' }
+            if ($segment -cnotin @('user','directory','time','date','host','branch','project','ram','battery','admin','duration','exit_code')) { throw 'Invalid segment response.' }
         }
         foreach ($literal in @($resolved.marker,$resolved.separator)) {
             if ($literal.Length -gt 32 -or $literal -match '[\p{Cc}\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]') {
@@ -138,6 +199,9 @@ function Enable-Shellium {
     }
     $useColor = Test-ShelliumColor $Color
     if ($null -ne $script:Session) {
+        $script:ContextCache = $null
+        $script:SystemCache = $null
+        $script:Session.Binary = $executable
         $script:Session.Spec = $resolved
         $script:Session.Theme = [string]$resolved.theme
         $script:Session.Ascii = [bool]$resolved.ascii
@@ -151,6 +215,7 @@ function Enable-Shellium {
     $state = @{
         Original = $null
         HadOriginal = ($null -ne $original)
+        Binary = $executable
         Spec = $resolved
         Theme = [string]$resolved.theme
         Ascii = [bool]$resolved.ascii
@@ -165,6 +230,8 @@ function Enable-Shellium {
     $hook = $script:Module.NewBoundScriptBlock([scriptblock]::Create($body))
     Set-Item -LiteralPath 'Function:global:prompt' -Value $hook -ErrorAction Stop
     $state.Hook = $hook.ToString()
+    $script:ContextCache = $null
+    $script:SystemCache = $null
     $script:Session = $state
 }
 function Disable-Shellium {
@@ -183,6 +250,12 @@ function Disable-Shellium {
     }
     $script:Session = $null
 }
+function Update-ShelliumContext {
+    [CmdletBinding()]
+    param()
+    $script:ContextCache = $null
+    $script:SystemCache = $null
+}
 function Get-ShelliumSession {
     [CmdletBinding()]
     param()
@@ -198,4 +271,4 @@ function Get-ShelliumSession {
     [pscustomobject]@{ Active = $active; Theme = $theme; Ascii = $ascii; Color = $color }
 }
 $ExecutionContext.SessionState.Module.OnRemove = { Disable-Shellium }
-Export-ModuleMember -Function Enable-Shellium, Disable-Shellium, Get-ShelliumSession
+Export-ModuleMember -Function Enable-Shellium, Disable-Shellium, Get-ShelliumSession, Update-ShelliumContext

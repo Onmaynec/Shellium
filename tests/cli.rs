@@ -13,7 +13,7 @@ fn version_and_themes() {
     assert!(String::from_utf8_lossy(&version.stdout).contains(env!("CARGO_PKG_VERSION")));
     let themes = cli().args(["theme", "list"]).output().unwrap();
     assert!(themes.status.success());
-    assert_eq!(String::from_utf8_lossy(&themes.stdout).lines().count(), 12);
+    assert_eq!(String::from_utf8_lossy(&themes.stdout).lines().count(), 13);
 }
 
 #[test]

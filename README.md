@@ -6,7 +6,7 @@
 
 Windows shell customization framework for CMD, Windows PowerShell and PowerShell 7.
 
-**Current milestone: v0.3.0 — Terminal Appearance & Personalization.** Includes optional per-user installation, prompt themes and Windows Terminal appearance fragments.
+**Current milestone: v0.4.0 — Developer Context & System Intelligence.** Includes optional per-user installation, prompt themes and Windows Terminal appearance fragments.
 
 ## Build
 
@@ -32,7 +32,7 @@ shellium config validate --file examples/shellium.toml
 shellium --config examples/shellium.toml theme preview
 ```
 
-Twelve built-in themes are available, including seven new RGB palettes. Preview uses sample user, directory and branch data. Automatic color is disabled for redirected output, NO_COLOR, dumb terminals and unrecognized Windows hosts. Explicit --color always emits ANSI even when redirected.
+Thirteen built-in themes are available, including seven new RGB palettes. Preview uses sample user, directory and branch data. Automatic color is disabled for redirected output, NO_COLOR, dumb terminals and unrecognized Windows hosts. Explicit --color always emits ANSI even when redirected.
 
 ## PowerShell session
 
@@ -115,6 +115,20 @@ target\release\shellium.exe startup enable developer
 ```
 
 Open Windows Terminal and select the new Shellium profile. For CMD with the installed prompt and startup screen, install the CMD adapter first and use `terminal install ocean --shell cmd --integrated` instead of the plain install. For PowerShell, install the current-user profile with the existing installer. Previously installed payloads need uninstall/reinstall to load the new startup renderer. See [appearance and startup guide](docs/TERMINAL.md).
+
+## Developer Context 0.4
+
+```powershell
+.\target\release\shellium.exe context inspect --json
+.\target\release\shellium.exe context tools
+.\target\release\shellium.exe context tools --versions
+.\target\release\shellium.exe context git --trusted
+.\target\release\shellium.exe system --cpu --json
+Enable-Shellium -BinaryPath .\target\release\shellium.exe -Theme workbench
+Update-ShelliumContext
+```
+
+The workbench theme displays available live developer/system segments in PowerShell. Native CMD skips unsupported segments. Tool execution and full Git status are explicit only. See [Developer Context](docs/CONTEXT.md).
 
 ## Configuration
 

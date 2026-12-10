@@ -6,3 +6,5 @@ pub mod themes;
 pub mod store;
 pub mod terminal;
 pub mod startup;
+pub mod developer;
+pub mod system;

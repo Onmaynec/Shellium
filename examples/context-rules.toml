@@ -1,0 +1,9 @@
+schema_version = 1
+# First matching rule wins; create the profiles before using this example.
+[[rules]]
+kind = "rust"
+profile = "rust-work"
+
+[[rules]]
+kind = "python"
+profile = "python-work"

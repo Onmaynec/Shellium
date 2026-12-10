@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.4.0 — Developer Context & System Intelligence
+
+- Bounded filesystem project discovery, nested repository branch and detached HEAD detection.
+- Explicit tool availability/version probes, opt-in tracked Git status, and project-to-profile recommendations.
+- Native Windows RAM, battery, elevation and optional sampled CPU snapshot.
+- Workbench theme and six additional configurable segments; live Git branch support.
+- PowerShell caches project/system data per session, with manual refresh. Command duration uses history timestamps; exit indicator is best-effort PowerShell success, not a numeric native exit code.
+- CMD retains native subset. No background service, WMI or automatic version probes.
+
 ## v0.3.0 — Terminal Appearance & Personalization
 
 - Eight host appearance presets; complete ANSI palette, font, cursor, selection, opacity, acrylic, padding, scrollbar, tab color and optional local background image settings.

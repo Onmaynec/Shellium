@@ -1,0 +1,12 @@
+schema_version = 1
+name = "intelligence"
+layout = "multi_line"
+separator = " | "
+marker = "❯"
+ascii_marker = ">"
+segments = ["user","directory","branch","project","ram","battery","admin","duration","exit_code"]
+
+[palette]
+user = "#67E8F9"
+directory = "#A78BFA"
+accent = "#34D399"

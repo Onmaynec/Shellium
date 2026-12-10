@@ -6,7 +6,7 @@ use shellium::{
     store::{Profile, Store},
     themes::{self, ThemeSpec},
     terminal::{self, Shell},
-    startup,
+    startup, developer, system,
 };
 use std::{
     env,
@@ -30,6 +30,10 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
+    /// Inspect local project and developer tools.
+    Context { #[command(subcommand)] command: ContextCommand },
+    /// Read local system metrics.
+    System { #[arg(long)] cpu: bool, #[arg(long)] json: bool },
     /// Manage Windows Terminal appearance fragments.
     Terminal { #[command(subcommand)] command: TerminalCommand },
     /// Manage an optional startup banner.
@@ -59,6 +63,16 @@ enum Command {
         #[command(subcommand)]
         command: ThemeCommand,
     },
+}
+
+#[derive(Subcommand)]
+enum ContextCommand {
+    Inspect { #[arg(long)] path: Option<PathBuf>, #[arg(long)] json: bool },
+    Tools { #[arg(long)] versions: bool, #[arg(long)] json: bool },
+    /// Execute Git status explicitly in a repository you trust.
+    Git { #[arg(long)] path: Option<PathBuf>, #[arg(long)] trusted: bool },
+    /// Resolve a profile recommendation from a local rules file.
+    Profile { #[arg(long)] path: Option<PathBuf>, #[arg(long)] rules: PathBuf },
 }
 
 #[derive(Subcommand)]
@@ -217,6 +231,43 @@ fn run(cli: Cli) -> Result<(String, bool), String> {
     let path = cli.config.as_deref();
     let profile = cli.profile.as_deref();
     match cli.command {
+        Command::Context { command } => {
+            let directory = |path: Option<PathBuf>| path.map(Ok).unwrap_or_else(|| env::current_dir().map_err(|e| format!("cannot get current directory: {}", e.kind())));
+            let output = match command {
+                ContextCommand::Inspect { path, json } => {
+                    let report = developer::inspect(&directory(path)?)?;
+                    if json { ascii_json(&serde_json::to_value(&report).map_err(|_| "cannot serialize project")?) }
+                    else { format!("Project: {}\nKinds: {}\nGit: {}",
+                        report.project_root.as_ref().map(|p| themes::sanitize(&p.to_string_lossy(),false)).unwrap_or_else(||"none".into()),
+                        if report.kinds.is_empty() {"none".into()} else {report.kinds.join(", ")},
+                        report.branch.as_deref().map(|s|themes::sanitize(s,false)).unwrap_or_else(||"none".into())) }
+                }
+                ContextCommand::Tools { versions, json } => {
+                    let reports = developer::tools(versions);
+                    if json { ascii_json(&serde_json::to_value(&reports).map_err(|_| "cannot serialize tools")?) }
+                    else { reports.iter().map(|t|format!("{}: {}",t.name,t.version.as_deref().or(t.error.as_deref()).unwrap_or(if t.found {"found"} else {"not found"}))).collect::<Vec<_>>().join("\n") }
+                }
+                ContextCommand::Git { path, trusted } => {
+                    if !trusted { return Err("Git status runs external Git; pass --trusted only for a repository you trust".into()); }
+                    let report = developer::git_status(&directory(path)?)?;
+                    ascii_json(&serde_json::to_value(&report).map_err(|_| "cannot serialize Git status")?)
+                }
+                ContextCommand::Profile { path, rules } => {
+                    let project = developer::inspect(&directory(path)?)?;
+                    let rules = developer::Rules::parse(&shellium::store::read_text(&rules)?)?;
+                    let selected = rules.select(&project.kinds);
+                    if let Some(name) = selected { store.profile(name)?; }
+                    ascii_json(&serde_json::json!({"profile":selected,"kinds":project.kinds}))
+                }
+            };
+            Ok((output,true))
+        }
+        Command::System { cpu, json } => {
+            let report = system::snapshot(cpu);
+            let output = if json { ascii_json(&serde_json::to_value(&report).map_err(|_| "cannot serialize system")?) }
+            else { serde_json::to_string_pretty(&report).map_err(|_| "cannot serialize system")? };
+            Ok((output,true))
+        }
         Command::Terminal { command } => {
             let output = match command {
                 TerminalCommand::List => terminal::PRESETS.join("\n"),
@@ -434,9 +485,9 @@ fn run(cli: Cli) -> Result<(String, bool), String> {
                     let spec = store.theme(&name)?;
                     let cmd = themes::cmd_prompt(&spec, true)
                         .and_then(|next| shellium::cmd::enable_with(None, None, None, next));
-                    let ps_skipped: Vec<_> = spec.segments.iter().filter(|s| **s == Segment::Branch).collect();
+                    let ps_skipped: Vec<Segment> = vec![];
                     let cmd_skipped: Vec<_> = spec.segments.iter()
-                        .filter(|s| matches!(s, Segment::User | Segment::Host | Segment::Branch)).collect();
+                        .filter(|s| !matches!(s, Segment::Directory | Segment::Date | Segment::Time)).collect();
                     let (cmd_compatible, reason) = match cmd {
                         Ok(_) => (true, None),
                         Err(e) => (false, Some(e)),
@@ -445,7 +496,8 @@ fn run(cli: Cli) -> Result<(String, bool), String> {
                         "theme": spec.name,
                         "powershell": {"supported": true, "skipped_segments": ps_skipped},
                         "cmd": {"supported": cmd_compatible, "reason": reason, "skipped_segments": cmd_skipped, "ascii_marker_only": true},
-                        "preview_only": ["branch"],
+                        "preview_only": [],
+                        "powershell_dynamic": ["branch","project","ram","battery","admin","duration","exit_code"],
                     }))
                 }
                 ThemeCommand::Apply { name, ascii } => {

@@ -11,3 +11,5 @@ PowerShell: Enable-Shellium -Theme NAME or -Profile NAME (with trusted -BinaryPa
 Existing alpha installations must be uninstalled before installing 0.2.0. No global PATH modifications, automatic update, live Git, host background or fonts in this milestone.
 
 Create an editable template with `shellium theme new my-theme my-theme.toml --from ocean`, then import it. `shellium theme capabilities NAME` returns a JSON compatibility report before activation, including skipped segments and unsupported native CMD punctuation. The JSON Schema in schemas/theme-v1.schema.json describes the TOML data model for tooling; runtime validation is stricter (reserved device names, control characters, etc.). Extra examples: clock.theme.toml and compact.theme.toml.
+
+0.4 adds workbench and optional project, ram, battery, admin, duration, exit_code segments. Maximum 12 unique segments. Live branch is now supported in PowerShell; CMD skips all non-native segments. See CONTEXT.md for cache and status semantics. Existing v1 theme files remain compatible.
