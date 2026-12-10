@@ -73,7 +73,13 @@ function Write-Atomic([string]$Path, [byte[]]$Bytes, [string]$ExpectedHash) {
             throw "File changed during installation: $Path"
         }
         if ($null -eq $actual) { [IO.File]::Move($temp,$Path) }
-        else { [IO.File]::Replace($temp,$Path,$null) }
+        else {
+            # Windows PowerShell may coerce a null string argument to an empty
+            # path. Use an explicit adjacent rollback file instead.
+            $rollback = $temp + '.rollback'
+            [IO.File]::Replace($temp,$Path,$rollback)
+            [IO.File]::Delete($rollback)
+        }
     } finally {
         if ([IO.File]::Exists($temp)) { [IO.File]::Delete($temp) }
     }

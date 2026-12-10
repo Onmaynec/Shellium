@@ -23,7 +23,8 @@ try {
     Set-Location -LiteralPath $path
     $output = prompt
     Assert-True ($output.Contains('work space')) 'Prompt does not reflect the current location.'
-    Assert-True ($output.Contains([Environment]::UserName)) 'Prompt does not reflect the user.'
+    $expectedUser = [Environment]::UserName -replace '[^\x20-\x7e]', '?'
+    Assert-True ($output.Contains($expectedUser)) 'Prompt does not reflect the user.'
     Assert-True (-not $output.Contains([char]27)) 'Plain prompt includes ANSI.'
     Assert-True ($output.EndsWith('> ')) 'ASCII prompt marker is wrong.'
     Assert-True ($global:LASTEXITCODE -eq 73) 'Prompt changed LASTEXITCODE.'
