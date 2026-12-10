@@ -188,11 +188,11 @@ function Enable-ShelliumContextProfile {
     $file = Get-Item -LiteralPath $RulesPath -ErrorAction Stop
     if ($file.PSIsContainer) { throw 'RulesPath must be a file.' }
     $script:RulesPath = $file.FullName
-    $script:RuleCache = $null
+    Update-ShelliumContext
 }
 function Disable-ShelliumContextProfile {
     $script:RulesPath = $null
-    $script:RuleCache = $null
+    Update-ShelliumContext
 }
 function Resolve-ShelliumContextSpec {
     param($State,[string]$Directory)

@@ -31,8 +31,10 @@ try {
     $rules=Join-Path $root 'rules.toml'
     [IO.File]::WriteAllLines($rules,[string[]]@('schema_version=1','[[rules]]',"kind='rust'","profile='rust-work'"))
     Enable-ShelliumContextProfile -RulesPath $rules
-    Assert-True ((prompt).Contains('rust')) 'Context profile failed.'
+    $contextPrompt = prompt
+    Assert-True ($contextPrompt.Contains(' | rust')) "Context profile failed: $contextPrompt"
     Disable-ShelliumContextProfile
+    Assert-True (-not (prompt).Contains(' | rust')) 'Base theme was not restored.'
     Disable-Shellium
     Write-Output 'Productivity checks passed.'
 } finally {

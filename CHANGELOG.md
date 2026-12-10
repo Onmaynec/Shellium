@@ -5,7 +5,7 @@
 - Validated local bookmark, favorite and alias catalogs with add/list/show/remove and JSON.
 - PowerShell bookmark navigation/completion, explicit alias invocation, favorite retrieval and optional PSReadLine insertion key.
 - Opt-in history prediction with conflict-aware restoration, session history aggregates and prompt latency benchmark.
-- Session-only automatic context profile selection using explicit rules, cached resolution and fallback.
+- Session-only automatic context profile selection using explicit rules, cached resolution and fallback; clear all provider caches when rules are enabled or disabled.
 - Human-readable Windows path cleanup, integration tests for both PowerShell editions and documentation.
 - Optional Clink static command completion adapter; Clink remains separately managed and editor behavior requires interactive verification.
 
