@@ -47,7 +47,7 @@ function Test-ShelliumColor {
 function Test-ShelliumOwnership {
     if ($null -eq $script:Session) { return $false }
     $current = Get-ShelliumGlobalPrompt
-    return ($null -ne $current -and [object]::ReferenceEquals($current.ScriptBlock, $script:Session.Hook))
+    return ($null -ne $current -and $current.ScriptBlock.ToString() -ceq $script:Session.Hook)
 }
 $script:PromptBody = {
     try {
@@ -136,8 +136,13 @@ function Enable-Shellium {
         Hook = $null
     }
     if ($state.HadOriginal) { $state.Original = $original.ScriptBlock }
-    Set-Item -LiteralPath 'Function:global:prompt' -Value $script:PromptBody -ErrorAction Stop
-    $state.Hook = (Get-ShelliumGlobalPrompt).ScriptBlock
+    # PowerShell 5.1 can return different ScriptBlock instances for the same function.
+    # Bind a unique textual marker to this module's session state instead.
+    $marker = [guid]::NewGuid().ToString('N')
+    $body = "# Shellium session $marker" + [Environment]::NewLine + $script:PromptBody.ToString()
+    $hook = $ExecutionContext.SessionState.Module.NewBoundScriptBlock([scriptblock]::Create($body))
+    Set-Item -LiteralPath 'Function:global:prompt' -Value $hook -ErrorAction Stop
+    $state.Hook = (Get-ShelliumGlobalPrompt).ScriptBlock.ToString()
     $script:Session = $state
 }
 function Disable-Shellium {

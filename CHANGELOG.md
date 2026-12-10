@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.1.0-alpha.3 — CMD Session
+
+- Native CMD session activation and restore scripts with Rust-generated, validated plans.
+- Five ANSI palettes, conservative plain fallback, config/environment selection, JSON status.
+- Preserve original safe PROMPT across theme changes; reject unsupported original values and external modifications.
+- Fix PowerShell 5.1 ownership check using a session-specific bound scriptblock marker instead of reference identity.
+- CMD smoke tests and Windows CI artifact packaging.
+- No persistent installation, Clink injection, registry or profile changes.
+
 ## v0.1.0-alpha.2 — PowerShell Session
 
 - Explicit session-only PowerShell module for Windows PowerShell 5.1 and PowerShell 7.

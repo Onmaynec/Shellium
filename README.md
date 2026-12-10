@@ -4,7 +4,7 @@
 
 Windows shell customization framework for CMD, Windows PowerShell and PowerShell 7.
 
-**Current milestone: v0.1.0-alpha.2 — PowerShell Session.** This is a developer preview, not a shell installer.
+**Current milestone: v0.1.0-alpha.3 — CMD Session.** This is a developer preview, not a shell installer.
 
 ## Build
 
@@ -48,13 +48,28 @@ For a downloaded CI artifact, use the actual paths to the module and executable.
 
 See [PowerShell integration](docs/POWERSHELL.md) for details.
 
+## CMD session
+
+From the repository root in cmd.exe (after building):
+
+```bat
+set "SHELLIUM_CMD_THEME=cyberpunk"
+call integrations\cmd\enable.cmd
+target\release\shellium.exe cmd status
+set "SHELLIUM_CMD_THEME=matrix"
+call integrations\cmd\enable.cmd
+call integrations\cmd\disable.cmd
+```
+
+Set `SHELLIUM_CMD_COLOR=never` for plain output; `always` only for ANSI-capable hosts. Unset the theme variable to use TOML defaults. No Clink is required. See [CMD integration](docs/CMD.md).
+
 ## Configuration
 
 Optional default file: `%LOCALAPPDATA%\Shellium\shellium.toml`. Shellium does not create it automatically. See [example](examples/shellium.toml). Missing default configuration uses built-in defaults; invalid configuration fails visibly. An explicit file must exist. Diagnostics return JSON with exit status 1 for invalid/unreadable configuration.
 
 ## Scope and development
 
-Shellium changes the PowerShell prompt only when explicitly enabled in the current session. No profile edits, registry changes, background service, telemetry or command execution from themes. Windows x64 is the target; Linux CI checks portable core behavior. CMD integration is planned for alpha.3.
+Shellium changes the PowerShell or CMD prompt only when explicitly enabled in the current session. No profile edits, registry changes, background service, telemetry or command execution from themes. Windows x64 is the target; Linux CI checks portable core behavior. Persistent installation is planned for alpha.4.
 
 See [architecture](docs/ARCHITECTURE.md), [roadmap](docs/ROADMAP.md) and [changelog](CHANGELOG.md). The proposed MIT license remains pending approval.
 

@@ -23,6 +23,11 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
+    /// Internal CMD adapter planning and session status.
+    Cmd {
+        #[command(subcommand)]
+        command: CmdCommand,
+    },
     /// Report capabilities without changing settings.
     Doctor {
         #[arg(long)]
@@ -38,6 +43,13 @@ enum Command {
         #[command(subcommand)]
         command: ThemeCommand,
     },
+}
+
+#[derive(Subcommand)]
+enum CmdCommand {
+    PlanEnable,
+    PlanDisable,
+    Status,
 }
 
 #[derive(Subcommand)]
@@ -136,6 +148,53 @@ struct Diagnostic {
 
 fn run(cli: Cli) -> Result<(String, bool), String> {
     match cli.command {
+        Command::Cmd { command } => {
+            let read = |name: &str| -> Result<Option<String>, String> {
+                env::var_os(name)
+                    .map(|value| value.into_string().map_err(|_| "invalid CMD environment encoding".into()))
+                    .transpose()
+            };
+            let current = read("PROMPT")?;
+            let original = read("SHELLIUM_CMD_ORIGINAL")?;
+            let applied = read("SHELLIUM_CMD_APPLIED")?;
+            let state = (current.as_deref(), original.as_deref(), applied.as_deref());
+            match command {
+                CmdCommand::PlanEnable => {
+                    let config = config_for(cli.config)?;
+                    let theme = match read("SHELLIUM_CMD_THEME")? {
+                        None => config.theme,
+                        Some(name) => Theme::ALL.into_iter()
+                            .find(|theme| theme.name().eq_ignore_ascii_case(&name))
+                            .ok_or("unknown SHELLIUM_CMD_THEME")?,
+                    };
+                    let color = match read("SHELLIUM_CMD_COLOR")?.as_deref() {
+                        None | Some("auto") => env::var_os("WT_SESSION").is_some()
+                            && env::var_os("NO_COLOR").is_none()
+                            && env::var("TERM").ok().as_deref() != Some("dumb"),
+                        Some("always") => true,
+                        Some("never") => false,
+                        _ => return Err("SHELLIUM_CMD_COLOR must be auto, always or never".into()),
+                    };
+                    let plan = shellium::cmd::enable(state.0, state.1, state.2, theme, color)?;
+                    Ok((plan.encode(), true))
+                }
+                CmdCommand::PlanDisable => {
+                    let saved = shellium::cmd::disable(state.0, state.1, state.2)?;
+                    Ok((match saved {
+                        Some(value) => format!("SHELLIUM3|{value}"),
+                        None => "INACTIVE".into(),
+                    }, true))
+                }
+                CmdCommand::Status => {
+                    let status = match shellium::cmd::disable(state.0, state.1, state.2) {
+                        Ok(Some(_)) => "active",
+                        Ok(None) => "inactive",
+                        Err(_) => "conflict",
+                    };
+                    Ok((serde_json::json!({"schema_version": 1, "status": status}).to_string(), status != "conflict"))
+                }
+            }
+        }
         Command::Doctor { json } => {
             let valid = config_for(cli.config).is_ok();
             let report = Diagnostic {
@@ -148,7 +207,7 @@ fn run(cli: Cli) -> Result<(String, bool), String> {
                 windows_terminal_hint: env::var_os("WT_SESSION").is_some(),
                 color_auto: color_enabled(Color::Auto),
                 config_status: if valid { "ok" } else { "invalid_or_unreadable" },
-                integration: "powershell_session_available",
+                integration: "powershell_and_cmd_session_available",
             };
             let output = if json {
                 serde_json::to_string_pretty(&report).map_err(|error| error.to_string())?

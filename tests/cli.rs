@@ -51,7 +51,7 @@ fn doctor_json() {
     assert!(output.status.success());
     let json: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
     assert_eq!(json["schema_version"], 1);
-    assert_eq!(json["integration"], "powershell_session_available");
+    assert_eq!(json["integration"], "powershell_and_cmd_session_available");
 }
 
 #[test]
@@ -65,4 +65,17 @@ fn resolve_theme_for_adapter() {
     assert_eq!(value["schema_version"], 1);
     assert_eq!(value["theme"], "cyberpunk");
     assert_eq!(value["ascii"], true);
+}
+
+#[test]
+fn cmd_plan_rejects_unsafe_state() {
+    let output = cli().args(["cmd", "plan-enable"])
+        .env("PROMPT", "a&b")
+        .env_remove("SHELLIUM_CMD_ORIGINAL")
+        .env_remove("SHELLIUM_CMD_APPLIED")
+        .env_remove("SHELLIUM_CMD_THEME")
+        .env_remove("SHELLIUM_CMD_COLOR")
+        .output().unwrap();
+    assert!(!output.status.success());
+    assert!(output.stdout.is_empty());
 }

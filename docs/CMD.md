@@ -1,0 +1,9 @@
+# Native CMD integration
+
+Run the enable and disable scripts from the current cmd.exe session using CALL. The scripts use the trusted binary in target/release relative to the repository or extracted CI artifact root; do not move only the scripts. The Rust process validates and generates a plan; the batch script applies it to its own shell after ENDLOCAL.
+
+SHELLIUM_CMD_THEME selects one of obsidian, arctic, cyberpunk, matrix, minimal (otherwise TOML defaults). SHELLIUM_CMD_COLOR is auto (default), never or always. Auto uses WT_SESSION as a hint, not proof of ANSI support. Native CMD renders $P (current directory), $_ (newline), $G (greater-than), $S (space), and optional $E ANSI colors. Plain mode is intentionally identical across palettes. No live Git or user segment, Unicode icons, autocomplete or Clink yet.
+
+The original PROMPT is saved in SHELLIUM_CMD_ORIGINAL and the last applied value in SHELLIUM_CMD_APPLIED; these are internal session variables. For safe round-trip through batch parsing, only a narrow ASCII subset is accepted for original PROMPT; unsupported custom values are refused rather than overwritten. An external change or inconsistent state also causes refusal. To forget stale ownership after an external change, explicitly clear both internal variables with SET commands; the current PROMPT is not changed. Child CMD sessions inherit environment and may inherit Shellium state; close the session to discard changes. No registry, AutoRun, terminal settings or persistent profile changes.
+
+The CMD scripts return nonzero on refusal, zero on successful activation/restore or inactive disable. shellium cmd status reports active/inactive/conflict as JSON. Direct plan commands do not mutate the parent shell. Trust the local binary and repository; do not use untrusted paths or modify internal state. No argument parsing in the batch adapter; choose themes via configuration or environment. Interactive host rendering remains a manual test.

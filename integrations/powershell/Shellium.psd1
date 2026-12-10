@@ -9,5 +9,5 @@
     CmdletsToExport = @()
     VariablesToExport = @()
     AliasesToExport = @()
-    PrivateData = @{ PSData = @{ Prerelease = 'alpha.2' } }
+    PrivateData = @{ PSData = @{ Prerelease = 'alpha.3' } }
 }
