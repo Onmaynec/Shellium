@@ -8,6 +8,7 @@ local function theme()
 end
 local function register(name)
     clink.argmatcher(name):addflags("--help","--version","--config","--profile"):addarg({
+        "studio"..clink.argmatcher():addflags("--color","--help"),
         "bookmark"..catalog(),
         "favorite"..catalog(),
         "alias"..catalog(),

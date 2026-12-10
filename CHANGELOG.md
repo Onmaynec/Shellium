@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.6.0 — Interactive Theme Studio
+
+- Interactive numbered terminal hub with eight sections and no raw mode or new dependencies.
+- Prompt theme editor with RGB input, segment ordering and refreshed preview; safe save-as.
+- Terminal appearance and startup editors with validation, preview and explicit export/install.
+- Profile and productivity management, theme import/export, diagnostics and quick setup.
+- Scripted I/O tests for cancellation, invalid edits, non-overwrite and persistence.
+- Full-screen keyboard navigation and richer host-rendered previews remain future work.
+
 ## v0.5.0 — Smart Shell & Productivity
 
 - Validated local bookmark, favorite and alias catalogs with add/list/show/remove and JSON.

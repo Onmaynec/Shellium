@@ -6,7 +6,7 @@
 
 Windows shell customization framework for CMD, Windows PowerShell and PowerShell 7.
 
-**Current milestone: v0.5.0 — Smart Shell & Productivity.** Includes optional per-user installation, prompt themes and Windows Terminal appearance fragments.
+**Current milestone: v0.6.0 — Interactive Theme Studio.** Includes optional per-user installation, prompt themes and Windows Terminal appearance fragments.
 
 ## Build
 
@@ -147,6 +147,10 @@ Measure-ShelliumPrompt
 ```
 
 The CLI supports bookmark, favorite and alias catalogs. Optional PSReadLine prediction and favorite insertion never execute saved command text automatically. An optional Clink Lua adapter provides CMD command completion. See [Productivity](docs/PRODUCTIVITY.md) for commands, context rules and limitations.
+
+## Interactive Theme Studio 0.6
+
+Run `shellium studio` for the numbered interactive configuration hub. Edit prompt themes, RGB palettes, segments, terminal appearance and startup banners; manage profiles and productivity entries, import/export and inspect diagnostics. Explicit confirmation before writes. See [Studio guide](docs/STUDIO.md).
 
 ## Configuration
 

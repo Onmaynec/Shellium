@@ -5,6 +5,12 @@ use std::{io::{self,BufRead,Write},path::{Path,PathBuf}};
 const MENU:&str="\nSHELLIUM STUDIO\n1  Prompt theme editor\n2  Windows Terminal appearance\n3  Startup banner\n4  Profiles\n5  Productivity catalog\n6  Import / export themes\n7  Diagnostics\n8  Quick setup\n0  Exit";
 const SEGMENTS:&str="user, directory, time, date, host, branch, project, ram, battery, admin, duration, exit_code, native_exit, cpu";
 
+// Invalid editor field input preserves the last validated draft.
+macro_rules! edit_value {
+    ($ui:expr,$value:expr) => {
+        match $value { Ok(v)=>v, Err(e)=>{ $ui.say(&format!("Rejected: {e}"))?; continue; } }
+    };
+}
 struct Ui<R,W>{ input:R, output:W, color:bool }
 impl<R:BufRead,W:Write> Ui<R,W>{
     fn say(&mut self,s:&str)->Result<(),String>{
@@ -17,7 +23,7 @@ impl<R:BufRead,W:Write> Ui<R,W>{
         let mut reader=std::io::Read::take(&mut self.input,8193);
         let n=reader.read_line(&mut line).map_err(|_|"studio input failed")?;
         if n==0{return Ok(None);}
-        if n>8192 || (!line.ends_with('\n') && n==8193){return Err("studio input too long".into());}
+        if n>8192{return Err("studio input too long".into());}
         let text=line.trim_end_matches(['\r','\n']);
         if text.chars().any(themes::unsafe_char){return Err("control characters in studio input".into());}
         Ok(Some(text.to_owned()))
@@ -45,14 +51,14 @@ impl<R:BufRead,W:Write> Ui<R,W>{
                 "1"=>{let Some(v)=self.ask("New lowercase theme name")? else{return Ok(())};next.name=v;},
                 "2"|"3"|"4"=>{
                     let Some(v)=self.ask("Color (#RRGGBB or ANSI code; also R G B 0..255)")? else{return Ok(())};
-                    let v=rgb_input(&v)?;
+                    let v=edit_value!(self,rgb_input(&v));
                     match action.as_str(){"2"=>next.palette.user=v,"3"=>next.palette.directory=v,_=>next.palette.accent=v}
                 },
                 "5"=>next.layout=if draft.layout==Layout::SingleLine{Layout::MultiLine}else{Layout::SingleLine},
                 "6"=>{
                     self.say(SEGMENTS)?;
                     let Some(v)=self.ask("Ordered comma-separated segments")? else{return Ok(())};
-                    next.segments=parse_segments(&v)?;
+                    next.segments=edit_value!(self,parse_segments(&v));
                 },
                 "7"|"8"|"9"=>{
                     let Some(v)=self.ask("Literal text")? else{return Ok(())};
@@ -74,9 +80,9 @@ impl<R:BufRead,W:Write> Ui<R,W>{
     }
     fn appearance(&mut self)->Result<(),String>{
         self.say(&terminal::PRESETS.join("  "))?;
-        let Some(name)=self.ask("Preset name (blank cancels)")? else{return Ok(())};
+        let Some(name)=self.ask("Preset name or file (blank cancels)")? else{return Ok(())};
         if name.is_empty(){return Ok(());}
-        let mut draft=terminal::resolve(&name,None)?;
+        let mut draft=if name=="file"{let Some(p)=self.ask("Existing appearance TOML path")? else{return Ok(())};terminal::Appearance::parse(&store::read_text(Path::new(&p))?)?}else{terminal::resolve(&name,None)?};
         loop{
             self.say(&format!("\n{} | {} on {} | {} {}pt | opacity {}% | acrylic {}",draft.name,draft.foreground,draft.background,draft.font_face,draft.font_size,draft.opacity,draft.acrylic))?;
             if self.color{
@@ -84,20 +90,24 @@ impl<R:BufRead,W:Write> Ui<R,W>{
                 let bg=themes::sgr(&draft.background)?.replacen("38;","48;",1);
                 self.say(&format!("\x1b[{fg}m\x1b[{bg}m  Shellium terminal preview  \x1b[0m"))?;
             }
-            self.say("1 Name  2 Background  3 Foreground  4 Font  5 Size  6 Opacity  7 Acrylic\n8 Cursor color  9 Save TOML  10 Export fragment  11 Install fragment  0 Discard")?;
+            self.say("1 Name  2 Background  3 Foreground  4 Font  5 Size  6 Opacity  7 Acrylic\n8 Cursor color  9 Save TOML  10 Export fragment  11 Install fragment\n12 Cursor shape  13 Padding  14 Tab color  15 Background image  16 ANSI palette  0 Discard")?;
             let Some(action)=self.ask("Edit")? else{return Ok(())};
             let mut next=draft.clone();
             match action.as_str(){
                 "0"=>return Ok(()),
-                "1"|"2"|"3"|"4"|"5"|"6"|"8"=>{
+                "1"|"2"|"3"|"4"|"5"|"6"|"8"|"12"|"13"|"14"|"15"=>{
                     let Some(v)=self.ask("New value")? else{return Ok(())};
                     match action.as_str(){
-                        "1"=>next.name=v,"2"=>next.background=rgb_input(&v)?,"3"=>next.foreground=rgb_input(&v)?,
-                        "4"=>next.font_face=v,"5"=>next.font_size=v.parse().map_err(|_|"invalid size")?,
-                        "6"=>next.opacity=v.parse().map_err(|_|"invalid opacity")?,_=>next.cursor_color=rgb_input(&v)?
+                        "1"=>next.name=v,"2"=>next.background=edit_value!(self,rgb_input(&v)),"3"=>next.foreground=edit_value!(self,rgb_input(&v)),
+                        "4"=>next.font_face=v,"5"=>next.font_size=edit_value!(self,v.parse().map_err(|_|"invalid size")),
+                        "6"=>next.opacity=edit_value!(self,v.parse().map_err(|_|"invalid opacity")),
+                        "12"=>next.cursor_shape=v,"13"=>next.padding=edit_value!(self,v.parse().map_err(|_|"invalid padding")),
+                        "14"=>next.tab_color=if v.is_empty(){None}else{Some(edit_value!(self,rgb_input(&v)))},
+                        "15"=>next.background_image=if v.is_empty(){None}else{Some(v)},_=>next.cursor_color=edit_value!(self,rgb_input(&v))
                     }
                 },
                 "7"=>next.acrylic=!next.acrylic,
+                "16"=>{self.say(&format!("ANSI 0..15: {}",draft.ansi.join(" ")))?;let Some(i)=self.ask("Palette index 0..15")? else{return Ok(())};let i=edit_value!(self,i.parse::<usize>().map_err(|_|"invalid index"));if i>=16{self.say("Invalid index.")?;continue;}let Some(v)=self.ask("New RGB color")? else{return Ok(())};next.ansi[i]=edit_value!(self,rgb_input(&v));},
                 "9"|"10"|"11"=>{
                     if terminal::preset(&draft.name).is_some(){self.say("Choose a new custom name first.")?;continue;}
                     if action=="9"{
@@ -123,9 +133,9 @@ impl<R:BufRead,W:Write> Ui<R,W>{
         }
     }
     fn startup(&mut self,config:Option<&Path>)->Result<(),String>{
-        let Some(name)=self.ask("Startup preset: developer, compact, minimal (blank cancels)")? else{return Ok(())};
+        let Some(name)=self.ask("Startup preset: developer, compact, minimal or file (blank cancels)")? else{return Ok(())};
         if name.is_empty(){return Ok(());}
-        let mut draft=startup::preset(&name).ok_or("unknown startup preset")?;
+        let mut draft=if name=="file"{let Some(p)=self.ask("Existing startup TOML path")? else{return Ok(())};startup::Startup::parse(&store::read_text(Path::new(&p))?)?}else{startup::preset(&name).ok_or("unknown startup preset")?};
         loop{
             self.say(&draft.render(self.color)?)?;
             self.say("1 Greeting  2 Color  3 Logo  4 Toggle ASCII  5 Fields  6 Save TOML  7 Enable  0 Discard")?;
@@ -136,9 +146,9 @@ impl<R:BufRead,W:Write> Ui<R,W>{
                 "1"|"2"|"3"|"5"=>{
                     let Some(v)=self.ask(if action=="3"{"shellium, compact or none"}else if action=="5"{"user, host, platform, architecture, cpu_threads, version (comma separated)"}else{"New value"})? else{return Ok(())};
                     match action.as_str(){
-                        "1"=>next.greeting=v,"2"=>next.color=rgb_input(&v)?,
-                        "3"=>next.logo=serde_json::from_value(serde_json::json!(v)).map_err(|_|"unknown logo")?,
-                        _=>next.fields=serde_json::from_value(serde_json::json!(v.split(',').map(str::trim).filter(|s|!s.is_empty()).collect::<Vec<_>>())).map_err(|_|"unknown startup field")?,
+                        "1"=>next.greeting=v,"2"=>next.color=edit_value!(self,rgb_input(&v)),
+                        "3"=>next.logo=edit_value!(self,serde_json::from_value(serde_json::json!(v)).map_err(|_|"unknown logo")),
+                        _=>next.fields=edit_value!(self,serde_json::from_value(serde_json::json!(v.split(',').map(str::trim).filter(|s|!s.is_empty()).collect::<Vec<_>>())).map_err(|_|"unknown startup field")),
                     }
                 },
                 "4"=>next.ascii=!next.ascii,
