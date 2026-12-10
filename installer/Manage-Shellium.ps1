@@ -118,6 +118,14 @@ try {
     if ((Test-Path -LiteralPath $shelliumModule) -and (Test-Path -LiteralPath $shelliumBinary)) {
         Import-Module $shelliumModule -ErrorAction Stop
         Enable-Shellium -BinaryPath $shelliumBinary -ErrorAction Stop
+        $shelliumSavedExit = Get-Variable -Name LASTEXITCODE -Scope Global -ErrorAction SilentlyContinue
+        if ($null -ne $shelliumSavedExit) { $shelliumSavedExitValue = $shelliumSavedExit.Value }
+        try {
+            & $shelliumBinary startup render
+        } finally {
+            if ($null -ne $shelliumSavedExit) { Set-Variable -Name LASTEXITCODE -Scope Global -Value $shelliumSavedExitValue }
+            else { Remove-Variable -Name LASTEXITCODE -Scope Global -ErrorAction SilentlyContinue }
+        }
     }
 } catch {
     Write-Warning 'Shellium could not start; the existing shell remains available.'

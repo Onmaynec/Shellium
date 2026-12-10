@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.3.0 — Terminal Appearance & Personalization
+
+- Eight host appearance presets; complete ANSI palette, font, cursor, selection, opacity, acrylic, padding, scrollbar and optional local background image settings.
+- Strict custom appearance TOML, template creation, validation, preview and JSON fragment export.
+- Dedicated CMD, Windows PowerShell and PowerShell 7 profiles using per-user Windows Terminal fragments; optional integrated installed CMD launcher.
+- Read-only terminal detection, fragment status, exact-content ownership receipt, explicit backup and conflict-safe removal.
+- Opt-in startup banner with three presets, custom ASCII art, greeting, six local information fields, validated colors and ASCII fallback.
+- Startup integration for newly installed PowerShell profiles and CMD launchers; existing installations require reinstall.
+- Existing settings.json and registry are untouched; real Windows Terminal rendering remains a manual acceptance test.
+
 ## v0.2.0 — Theme Engine
 
 - Declarative versioned theme schema, RGB/ANSI palette validation, one/two-line layouts, custom marker and separator, ordered segments.

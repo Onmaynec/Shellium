@@ -1,0 +1,7 @@
+schema_version = 1
+logo = "compact"
+greeting = "Welcome to your workspace."
+color = "#2DD4BF"
+fields = ["user","host","platform","architecture","cpu_threads","version"]
+ascii = false
+custom_logo = ["+------------------+","| >_  S H E L L I U M |","+------------------+"]

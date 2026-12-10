@@ -4,7 +4,7 @@
 
 Windows shell customization framework for CMD, Windows PowerShell and PowerShell 7.
 
-**Current milestone: v0.2.0 — Theme Engine.** This is a developer preview, not a shell installer.
+**Current milestone: v0.3.0 — Terminal Appearance & Personalization.** Includes optional per-user installation, prompt themes and Windows Terminal appearance fragments.
 
 ## Build
 
@@ -96,13 +96,29 @@ shellium theme reset
 
 Use the built executable path if it is not on PATH. Apply/switch persists a separate active selection; re-enable or reopen the shell to see changes. Custom themes and profiles are local TOML data, never scripts. See [Theme Engine](docs/THEMES.md) for the schema and shell limitations. Existing alpha installations must be uninstalled and installed again to update the managed binary and module.
 
+## Terminal Appearance 0.3
+
+```cmd
+target\release\shellium.exe terminal list
+target\release\shellium.exe terminal detect
+target\release\shellium.exe terminal preview ocean
+target\release\shellium.exe terminal install ocean --shell cmd
+target\release\shellium.exe terminal install violet --shell powershell
+target\release\shellium.exe terminal status ocean --shell cmd
+target\release\shellium.exe terminal remove ocean --shell cmd
+target\release\shellium.exe startup preview developer
+target\release\shellium.exe startup enable developer
+```
+
+Open Windows Terminal and select the new Shellium profile. For CMD with the installed prompt and startup screen, install the CMD adapter first and use `terminal install ocean --shell cmd --integrated` instead of the plain install. For PowerShell, install the current-user profile with the existing installer. Previously installed payloads need uninstall/reinstall to load the new startup renderer. See [appearance and startup guide](docs/TERMINAL.md).
+
 ## Configuration
 
 Optional default file: `%LOCALAPPDATA%\Shellium\shellium.toml`. Shellium does not create it automatically. See [example](examples/shellium.toml). Missing default configuration uses built-in defaults; invalid configuration fails visibly. An explicit file must exist. Diagnostics return JSON with exit status 1 for invalid/unreadable configuration.
 
 ## Scope and development
 
-Shellium changes the PowerShell or CMD prompt only when explicitly enabled in the current session. No profile edits, registry changes, background service, telemetry or command execution from themes. Windows x64 is the target; Linux CI checks portable core behavior. Opt-in per-user installation is available through the PowerShell installer.
+Shellium changes the PowerShell or CMD prompt only when explicitly enabled in the current session. Session activation does not edit profiles. Explicit installation may add a managed profile block or shortcut; appearance installs only separate Terminal fragments. No registry changes, background service, telemetry or command execution from themes. Windows x64 is the target; Linux CI checks portable core behavior. Opt-in per-user installation is available through the PowerShell installer.
 
 See [architecture](docs/ARCHITECTURE.md), [roadmap](docs/ROADMAP.md) and [changelog](CHANGELOG.md). The proposed MIT license remains pending approval.
 

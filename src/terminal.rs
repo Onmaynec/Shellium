@@ -2,7 +2,7 @@
 use crate::{store, themes};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use std::{fs, path::{Path, PathBuf}};
+use std::{fs, io::Read, path::{Path, PathBuf}};
 
 pub const PRESETS: &[&str] = &["obsidian", "ocean", "cyberpunk", "matrix", "ember", "arctic", "paper", "violet"];
 const COLORS: [&str; 16] = ["black","red","green","yellow","blue","purple","cyan","white","brightBlack","brightRed","brightGreen","brightYellow","brightBlue","brightPurple","brightCyan","brightWhite"];
@@ -151,7 +151,8 @@ pub fn resolve(name: &str, file: Option<&Path>) -> Result<Appearance, String> {
 }
 
 pub fn render_fragment(spec: &Appearance, shell: Shell, integrated: bool, local: Option<&Path>) -> Result<String, String> {
-    let command = if integrated && shell == Shell::Cmd {
+    if integrated && shell != Shell::Cmd { return Err("--integrated is for CMD; PowerShell uses its installed profile".into()); }
+    let command = if integrated {
         let root = local.ok_or("LocalAppData required for integrated CMD")?;
         let launch = root.join("Shellium").join("managed-v1").join("cmd").join("integrations").join("cmd").join("launch.cmd");
         if !launch.is_file() { return Err("install Shellium CMD before using --integrated".into()); }
@@ -203,7 +204,14 @@ impl Managed {
     fn read(path: &Path) -> Result<Option<String>, String> {
         safe_path(path)?;
         match fs::symlink_metadata(path) {
-            Ok(_) => Ok(Some(store::read_text(path)?)),
+            Ok(meta) => {
+                if !meta.is_file() || meta.len() > 65536 { return Err("invalid managed fragment file".into()); }
+                let mut bytes = Vec::new();
+                fs::File::open(path).map_err(|e| format!("cannot open fragment: {}",e.kind()))?
+                    .take(65537).read_to_end(&mut bytes).map_err(|e| format!("cannot read fragment: {}",e.kind()))?;
+                if bytes.len() > 65536 { return Err("managed fragment too large".into()); }
+                Ok(Some(String::from_utf8(bytes).map_err(|_| "invalid managed fragment encoding")?))
+            },
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
             Err(e) => Err(format!("cannot inspect managed file: {}", e.kind())),
         }

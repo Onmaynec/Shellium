@@ -5,6 +5,8 @@ use shellium::{
     render::Context,
     store::{Profile, Store},
     themes::{self, ThemeSpec},
+    terminal::{self, Shell},
+    startup,
 };
 use std::{
     env,
@@ -28,6 +30,10 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
+    /// Manage Windows Terminal appearance fragments.
+    Terminal { #[command(subcommand)] command: TerminalCommand },
+    /// Manage an optional startup banner.
+    Startup { #[command(subcommand)] command: StartupCommand },
     /// Internal CMD adapter planning and session status.
     Cmd {
         #[command(subcommand)]
@@ -53,6 +59,33 @@ enum Command {
         #[command(subcommand)]
         command: ThemeCommand,
     },
+}
+
+#[derive(Subcommand)]
+enum TerminalCommand {
+    List,
+    Detect,
+    Show { name: String, #[arg(long)] file: Option<PathBuf> },
+    Validate { file: PathBuf },
+    New { name: String, file: PathBuf, #[arg(long, default_value = "obsidian")] from: String },
+    Preview { name: String, #[arg(long, value_enum, default_value = "cmd")] shell: Shell, #[arg(long)] file: Option<PathBuf>, #[arg(long)] integrated: bool },
+    Export { name: String, output: PathBuf, #[arg(long, value_enum, default_value = "cmd")] shell: Shell, #[arg(long)] file: Option<PathBuf> },
+    Install { name: String, #[arg(long, value_enum, default_value = "cmd")] shell: Shell, #[arg(long)] file: Option<PathBuf>, #[arg(long)] integrated: bool },
+    Status { name: String, #[arg(long, value_enum, default_value = "cmd")] shell: Shell },
+    Backup { name: String, output: PathBuf, #[arg(long, value_enum, default_value = "cmd")] shell: Shell },
+    Remove { name: String, #[arg(long, value_enum, default_value = "cmd")] shell: Shell },
+}
+
+#[derive(Subcommand)]
+enum StartupCommand {
+    List,
+    Preview { #[arg(default_value = "developer")] name: String, #[arg(long)] file: Option<PathBuf>, #[arg(long, value_enum, default_value = "auto")] color: Color },
+    New { name: String, file: PathBuf },
+    Validate { file: PathBuf },
+    Enable { #[arg(default_value = "developer")] name: String, #[arg(long)] file: Option<PathBuf> },
+    Status,
+    Render { #[arg(long, value_enum, default_value = "auto")] color: Color },
+    Disable,
 }
 
 #[derive(Subcommand)]
@@ -184,6 +217,113 @@ fn run(cli: Cli) -> Result<(String, bool), String> {
     let path = cli.config.as_deref();
     let profile = cli.profile.as_deref();
     match cli.command {
+        Command::Terminal { command } => {
+            let output = match command {
+                TerminalCommand::List => terminal::PRESETS.join("\n"),
+                TerminalCommand::Detect => {
+                    let local = terminal::local_root().ok();
+                    let locations = local.as_ref().map(|root| {
+                        [
+                            root.join("Packages/Microsoft.WindowsTerminal_8wekyb3d8bbwe/LocalState/settings.json"),
+                            root.join("Packages/Microsoft.WindowsTerminalPreview_8wekyb3d8bbwe/LocalState/settings.json"),
+                            root.join("Microsoft/Windows Terminal/settings.json"),
+                        ].map(|path| serde_json::json!({"exists": path.is_file(), "path": path}))
+                    });
+                    serde_json::to_string_pretty(&serde_json::json!({
+                        "windows": cfg!(windows), "windows_terminal_hint": env::var_os("WT_SESSION").is_some(),
+                        "console_vt_enabled": shellium::console::enabled(), "known_settings": locations,
+                        "fragment_root": local.map(|root| root.join("Microsoft/Windows Terminal/Fragments/Onmaynec.Shellium")),
+                    })).map_err(|_| "cannot serialize detection")?
+                }
+                TerminalCommand::Show { name, file } => toml::to_string_pretty(&terminal::resolve(&name, file.as_deref())?).map_err(|_| "cannot serialize appearance")?,
+                TerminalCommand::Validate { file } => {
+                    let spec = terminal::Appearance::parse(&shellium::store::read_text(&file)?)?;
+                    format!("Valid appearance: {}", spec.name)
+                }
+                TerminalCommand::New { name, file, from } => {
+                    if !themes::valid_name(&name) || terminal::preset(&name).is_some() { return Err("custom appearance requires a non-reserved name".into()); }
+                    let mut spec = terminal::resolve(&from, None)?;
+                    spec.name = name.clone();
+                    spec.validate()?;
+                    shellium::store::write_new(&file, &toml::to_string_pretty(&spec).map_err(|_| "cannot serialize appearance")?)?;
+                    format!("Created appearance {name}")
+                }
+                TerminalCommand::Preview { name, shell, file, integrated } => {
+                    let spec = terminal::resolve(&name, file.as_deref())?;
+                    terminal::render_fragment(&spec, shell, integrated, terminal::local_root().ok().as_deref())?
+                }
+                TerminalCommand::Export { name, output, shell, file } => {
+                    let spec = terminal::resolve(&name, file.as_deref())?;
+                    let fragment = terminal::render_fragment(&spec, shell, false, None)?;
+                    shellium::store::write_new(&output, &fragment)?;
+                    format!("Exported {name} fragment")
+                }
+                TerminalCommand::Install { name, shell, file, integrated } => {
+                    let root = terminal::local_root()?;
+                    let spec = terminal::resolve(&name, file.as_deref())?;
+                    let fragment = terminal::render_fragment(&spec, shell, integrated, Some(&root))?;
+                    let managed = terminal::Managed::new(&root, &name, shell)?;
+                    managed.install(&fragment)?;
+                    format!("Installed Shellium {name} ({}); reopen Windows Terminal and choose the new profile",shell.key())
+                }
+                TerminalCommand::Status { name, shell } => {
+                    let managed = terminal::Managed::new(&terminal::local_root()?, &name, shell)?;
+                    serde_json::to_string_pretty(&managed.report()?).map_err(|_| "cannot serialize status")?
+                }
+                TerminalCommand::Backup { name, output, shell } => {
+                    terminal::Managed::new(&terminal::local_root()?, &name, shell)?.backup(&output)?;
+                    format!("Backed up {name} fragment")
+                }
+                TerminalCommand::Remove { name, shell } => {
+                    terminal::Managed::new(&terminal::local_root()?, &name, shell)?.remove()?;
+                    format!("Removed owned {name} fragment; reopen Windows Terminal")
+                }
+            };
+            Ok((output, true))
+        }
+        Command::Startup { command } => {
+            let load = |name: &str, file: Option<&std::path::Path>| -> Result<startup::Startup,String> {
+                if let Some(file) = file { startup::Startup::parse(&shellium::store::read_text(file)?) }
+                else { startup::preset(name).ok_or_else(|| "unknown startup preset".into()) }
+            };
+            let output = match command {
+                StartupCommand::List => "developer\ncompact\nminimal".into(),
+                StartupCommand::Preview { name, file, color } => load(&name, file.as_deref())?.render(color_enabled(color))?,
+                StartupCommand::New { name, file } => {
+                    let spec = load(&name, None)?;
+                    shellium::store::write_new(&file, &toml::to_string_pretty(&spec).map_err(|_| "cannot serialize startup")?)?;
+                    "Created editable startup configuration".into()
+                }
+                StartupCommand::Validate { file } => {
+                    load("", Some(&file))?;
+                    "Valid startup configuration".into()
+                }
+                StartupCommand::Enable { name, file } => {
+                    let spec = load(&name, file.as_deref())?;
+                    shellium::store::write_new(&startup::path(path)?, &toml::to_string_pretty(&spec).map_err(|_| "cannot serialize startup")?)?;
+                    "Startup enabled for newly installed Shellium launchers; existing file never overwritten".into()
+                }
+                StartupCommand::Status => {
+                    let enabled = startup::load(path)?.is_some();
+                    serde_json::json!({"enabled":enabled}).to_string()
+                }
+                StartupCommand::Render { color } => match startup::load(path)? {
+                    Some(spec) => spec.render(color_enabled(color))?,
+                    None => String::new(),
+                },
+                StartupCommand::Disable => {
+                    let p = startup::path(path)?;
+                    if startup::load(path)?.is_some() {
+                        // Retain original settings so the user can re-enable them.
+                        let backup = p.with_file_name("startup.disabled.toml");
+                        shellium::store::write_new(&backup, &shellium::store::read_text(&p)?)?;
+                        std::fs::remove_file(p).map_err(|e| format!("cannot disable startup: {}",e.kind()))?;
+                        "Startup disabled; previous configuration saved as startup.disabled.toml".into()
+                    } else { "Startup already disabled".into() }
+                }
+            };
+            Ok((output,true))
+        }
         Command::Cmd { command } => {
             let read = |name: &str| -> Result<Option<String>, String> {
                 env::var_os(name)
@@ -360,11 +500,13 @@ fn run(cli: Cli) -> Result<(String, bool), String> {
 fn main() -> ExitCode {
     match run(Cli::parse()) {
         Ok((output, success)) => {
+            if !output.is_empty() {
             if let Err(error) = writeln!(io::stdout().lock(), "{output}") {
                 if error.kind() != io::ErrorKind::BrokenPipe {
                     eprintln!("shellium: output failed: {}", error.kind());
                     return ExitCode::FAILURE;
                 }
+            }
             }
             if success {
                 ExitCode::SUCCESS
