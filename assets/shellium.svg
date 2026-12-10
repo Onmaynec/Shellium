@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 180" role="img" aria-labelledby="title">
+  <title id="title">Shellium — Your Shell. Your Rules.</title>
+  <rect width="640" height="180" rx="24" fill="#101722"/>
+  <path d="M88 22 148 56v68l-60 34-60-34V56z" fill="#182433" stroke="#2dd4bf" stroke-width="4"/>
+  <path d="m56 61 29 29-29 29m43 0h24" fill="none" stroke="#2dd4bf" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="180" y="91" fill="#e2e8f0" font-family="system-ui,sans-serif" font-size="56" font-weight="700" letter-spacing="3">SHELLIUM</text>
+  <text x="184" y="126" fill="#94a3b8" font-family="system-ui,sans-serif" font-size="20" letter-spacing="1">Your Shell. Your Rules.</text>
+</svg>

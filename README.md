@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/shellium.svg" alt="Shellium" width="520"></p>
+
 # Shellium
 
 **Your Shell. Your Rules.**
@@ -97,6 +99,8 @@ shellium theme reset
 Use the built executable path if it is not on PATH. Apply/switch persists a separate active selection; re-enable or reopen the shell to see changes. Custom themes and profiles are local TOML data, never scripts. See [Theme Engine](docs/THEMES.md) for the schema and shell limitations. Existing alpha installations must be uninstalled and installed again to update the managed binary and module.
 
 ## Terminal Appearance 0.3
+
+Eight built-in host presets and custom appearance templates. The prompt theme and Windows Terminal profile are independent.
 
 ```cmd
 target\release\shellium.exe terminal list

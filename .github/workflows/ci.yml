@@ -49,6 +49,8 @@ jobs:
             README.md
             CHANGELOG.md
             examples/
+            assets/
+            docs/
             integrations/powershell/
             integrations/cmd/
             installer/

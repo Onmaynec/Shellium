@@ -46,6 +46,8 @@ pub struct Appearance {
     pub padding: u8,
     pub scrollbar: String,
     #[serde(default)]
+    pub tab_color: Option<String>,
+    #[serde(default)]
     pub background_image: Option<String>,
     pub image_opacity_percent: u8,
     pub image_stretch: String,
@@ -64,6 +66,7 @@ impl Appearance {
         if self.ansi.len() != 16 || !self.ansi.iter().chain([&self.background,&self.foreground,&self.cursor_color,&self.selection]).all(|c| rgb(c)) {
             return Err("appearance requires 16 ANSI colors and valid #RRGGBB colors".into());
         }
+        if self.tab_color.as_deref().is_some_and(|c| !rgb(c)) { return Err("invalid tab color".into()); }
         if !plain(&self.font_face, 80) || !(8..=48).contains(&self.font_size) || !matches!(self.font_weight.as_str(), "normal"|"medium"|"semi-bold"|"bold"|"light") {
             return Err("invalid font settings".into());
         }
@@ -109,6 +112,7 @@ impl Appearance {
             "padding": self.padding.to_string(), "scrollbarState": self.scrollbar,
             "startingDirectory": "%USERPROFILE%"
         });
+        if let Some(tab) = &self.tab_color { profile["tabColor"] = json!(tab); }
         if let Some(image) = &self.background_image {
             profile["backgroundImage"] = json!(image);
             profile["backgroundImageOpacity"] = json!(f64::from(self.image_opacity_percent) / 100.0);
@@ -138,7 +142,7 @@ pub fn preset(name: &str) -> Option<Appearance> {
     Some(Appearance {
         schema_version: 1, name: name.into(), background: bg.into(), foreground: fg.into(), cursor_color: accent.into(), selection: selection.into(),
         ansi, font_face: "Cascadia Mono".into(), font_size: 12, font_weight: "normal".into(), opacity, acrylic, cursor_shape: cursor.into(), padding: 8,
-        scrollbar: "visible".into(), background_image: None, image_opacity_percent: 20, image_stretch: "uniformToFill".into(), image_alignment: "center".into(),
+        scrollbar: "visible".into(), tab_color: Some(accent.into()), background_image: None, image_opacity_percent: 20, image_stretch: "uniformToFill".into(), image_alignment: "center".into(),
     })
 }
 
@@ -291,6 +295,9 @@ mod tests {
         let backup = root.join("backup.json");
         m.backup(&backup).unwrap();
         assert_eq!(fs::read_to_string(backup).unwrap(),text);
+        fs::write(&m.fragment,format!("\u{feff}{text}")).unwrap();
+        assert_eq!(m.status().unwrap(),"conflict");
+        assert!(m.remove().is_err());
         fs::write(&m.fragment,"external").unwrap();
         assert!(m.remove().is_err());
         assert_eq!(fs::read_to_string(&m.fragment).unwrap(),"external");
