@@ -41,6 +41,17 @@ try {
     try { Enable-Shellium -BinaryPath $binary -ConfigPath $cfg -Color Never } catch { $failed = $true }
     Assert-True $failed 'Invalid configuration accepted.'
     Assert-True ((Get-ShelliumSession).Theme -eq 'minimal') 'Failed activation mutated state.'
+    [IO.File]::WriteAllLines($cfg, [string[]]@('schema_version = 1',"theme = 'obsidian'"))
+    $themeFile = Join-Path $PSScriptRoot '..\examples\developer.theme.toml'
+    & $binary --config $cfg theme import $themeFile | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'Theme import failed.' }
+    & $binary --config $cfg profile create work --theme developer | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'Profile creation failed.' }
+    Enable-Shellium -BinaryPath $binary -ConfigPath $cfg -Profile work -Color Always
+    $rendered = prompt
+    Assert-True ($rendered.Contains(([string][char]27 + '[38;2;'))) 'Custom RGB color missing.'
+    Assert-True ($rendered.Contains([Environment]::MachineName)) 'Host segment missing.'
+    Assert-True (-not $rendered.Contains([Environment]::NewLine)) 'Single-line layout failed.'
     Disable-Shellium
     Disable-Shellium
     Assert-True ((prompt) -eq 'ORIGINAL> ') 'Original prompt not restored.'
