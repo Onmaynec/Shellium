@@ -30,6 +30,8 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
+    /// Open the interactive terminal configuration studio.
+    Studio { #[arg(long, value_enum, default_value = "auto")] color: Color },
     /// Manage directory bookmarks (local data only).
     Bookmark { #[command(subcommand)] command: EntryCommand },
     /// Manage explicitly saved command text; never execute it.
@@ -268,6 +270,7 @@ fn run(cli: Cli) -> Result<(String, bool), String> {
     let path = cli.config.as_deref();
     let profile = cli.profile.as_deref();
     match cli.command {
+        Command::Studio { color } => { shellium::studio::interactive(path,color_enabled(color))?; Ok((String::new(),true)) }
         Command::Bookmark { command } => entries(path,Kind::Bookmark,command),
         Command::Favorite { command } => entries(path,Kind::Favorite,command),
         Command::Alias { command } => entries(path,Kind::Alias,command),

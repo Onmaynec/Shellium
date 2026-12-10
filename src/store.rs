@@ -75,11 +75,15 @@ impl Store {
         if spec.name != name { return Err("theme name does not match its filename".into()); }
         Ok(spec)
     }
-    pub fn import(&self, file: &Path) -> Result<String, String> {
-        let spec = ThemeSpec::parse(&read_text(file)?)?;
+    pub fn save_theme(&self, spec: &ThemeSpec) -> Result<(), String> {
+        spec.validate()?;
         if themes::builtin(&spec.name).is_some() { return Err("built-in theme names are reserved".into()); }
         let path = self.path("themes", &spec.name)?;
-        write_new(&path, &toml::to_string_pretty(&spec).map_err(|_| "cannot serialize theme")?)?;
+        write_new(&path, &toml::to_string_pretty(spec).map_err(|_| "cannot serialize theme")?)
+    }
+    pub fn import(&self, file: &Path) -> Result<String, String> {
+        let spec = ThemeSpec::parse(&read_text(file)?)?;
+        self.save_theme(&spec)?;
         Ok(spec.name)
     }
     pub fn export(&self, name: &str, file: &Path) -> Result<(), String> {
