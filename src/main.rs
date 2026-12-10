@@ -6,7 +6,7 @@ use shellium::{
     store::{Profile, Store},
     themes::{self, ThemeSpec},
     terminal::{self, Shell},
-    startup, developer, system,
+    startup, developer, system, productivity::{self, Catalog, Kind},
 };
 use std::{
     env,
@@ -30,6 +30,12 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
+    /// Manage directory bookmarks (local data only).
+    Bookmark { #[command(subcommand)] command: EntryCommand },
+    /// Manage explicitly saved command text; never execute it.
+    Favorite { #[command(subcommand)] command: EntryCommand },
+    /// Manage named command aliases.
+    Alias { #[command(subcommand)] command: EntryCommand },
     /// Inspect local project and developer tools.
     Context { #[command(subcommand)] command: ContextCommand },
     /// Read local system metrics.
@@ -63,6 +69,33 @@ enum Command {
         #[command(subcommand)]
         command: ThemeCommand,
     },
+}
+
+#[derive(Subcommand)]
+enum EntryCommand {
+    Add { name: String, value: String },
+    List { #[arg(long)] json: bool },
+    Show { name: String, #[arg(long)] json: bool },
+    Remove { name: String },
+}
+
+fn entries(config: Option<&std::path::Path>,kind: Kind,command:EntryCommand)->Result<(String,bool),String>{
+    let catalog=Catalog::new(config)?;
+    let result=match command {
+        EntryCommand::Add{name,value}=>{catalog.add(kind,&name,&value)?;format!("Added {name}")},
+        EntryCommand::List{json}=>{
+            let entries=catalog.list(kind)?;
+            if json {ascii_json(&serde_json::to_value(entries).map_err(|_|"cannot serialize catalog")?)}
+            else {entries.iter().map(|e|format!("{}: {}",e.name,e.value)).collect::<Vec<_>>().join("\n")}
+        },
+        EntryCommand::Show{name,json}=>{
+            let entry=catalog.get(kind,&name)?;
+            if json {ascii_json(&serde_json::to_value(entry).map_err(|_|"cannot serialize entry")?)}
+            else {entry.value}
+        },
+        EntryCommand::Remove{name}=>{catalog.remove(kind,&name)?;format!("Removed {name}")}
+    };
+    Ok((result,true))
 }
 
 #[derive(Subcommand)]
@@ -231,6 +264,9 @@ fn run(cli: Cli) -> Result<(String, bool), String> {
     let path = cli.config.as_deref();
     let profile = cli.profile.as_deref();
     match cli.command {
+        Command::Bookmark { command } => entries(path,Kind::Bookmark,command),
+        Command::Favorite { command } => entries(path,Kind::Favorite,command),
+        Command::Alias { command } => entries(path,Kind::Alias,command),
         Command::Context { command } => {
             let directory = |path: Option<PathBuf>| path.map(Ok).unwrap_or_else(|| env::current_dir().map_err(|e| format!("cannot get current directory: {}", e.kind())));
             let output = match command {
@@ -238,7 +274,7 @@ fn run(cli: Cli) -> Result<(String, bool), String> {
                     let report = developer::inspect(&directory(path)?)?;
                     if json { ascii_json(&serde_json::to_value(&report).map_err(|_| "cannot serialize project")?) }
                     else { format!("Project: {}\nKinds: {}\nGit: {}",
-                        report.project_root.as_ref().map(|p| themes::sanitize(&p.to_string_lossy(),false)).unwrap_or_else(||"none".into()),
+                        report.project_root.as_ref().map(|p| themes::sanitize(&productivity::display_path(p),false)).unwrap_or_else(||"none".into()),
                         if report.kinds.is_empty() {"none".into()} else {report.kinds.join(", ")},
                         report.branch.as_deref().map(|s|themes::sanitize(s,false)).unwrap_or_else(||"none".into())) }
                 }
