@@ -1,11 +1,11 @@
 @{
     RootModule = 'Shellium.psm1'
-    ModuleVersion = '0.4.0'
+    ModuleVersion = '0.5.0'
     GUID = 'b22ff257-0564-4e4d-bb14-5110e513a24e'
     Author = 'Onmaynec'
     Description = 'Shellium session-only prompt customization'
     PowerShellVersion = '5.1'
-    FunctionsToExport = @('Enable-Shellium','Disable-Shellium','Get-ShelliumSession','Update-ShelliumContext')
+    FunctionsToExport = @('Enable-Shellium','Disable-Shellium','Get-ShelliumSession','Update-ShelliumContext','Jump-Shellium','Save-ShelliumBookmark','Get-ShelliumFavorite','Invoke-ShelliumAlias','Enable-ShelliumSmart','Disable-ShelliumSmart','Get-ShelliumSmartStatus','Get-ShelliumHistoryStats','Measure-ShelliumPrompt','Enable-ShelliumContextProfile','Disable-ShelliumContextProfile')
     CmdletsToExport = @()
     VariablesToExport = @()
     AliasesToExport = @()

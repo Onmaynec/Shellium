@@ -168,6 +168,10 @@ enum ThemeCommand {
         name: Option<String>,
         #[arg(long)]
         ascii: bool,
+        #[arg(long, requires = "directory")]
+        context_rules: Option<PathBuf>,
+        #[arg(long, requires = "context_rules")]
+        directory: Option<PathBuf>,
     },
     Preview {
         name: Option<String>,
@@ -544,8 +548,13 @@ fn run(cli: Cli) -> Result<(String, bool), String> {
                     store.reset_selection()?;
                     "Selection reset; re-enable Shellium to use configuration".into()
                 }
-                ThemeCommand::Resolve { name, ascii } => {
-                    let (spec, ascii) = effective(&store, path, profile, name.as_deref(), ascii)?;
+                ThemeCommand::Resolve { name, ascii, context_rules, directory } => {
+                    let recommended = if let (Some(rules),Some(directory)) = (context_rules,directory) {
+                        let rules = developer::Rules::parse(&shellium::store::read_text(&rules)?)?;
+                        let project = developer::inspect(&directory)?;
+                        rules.select(&project.kinds).map(str::to_owned)
+                    } else { None };
+                    let (spec, ascii) = effective(&store, path, recommended.as_deref().or(profile), if recommended.is_some() {None} else {name.as_deref()}, ascii)?;
                     let codes = spec.codes()?;
                     ascii_json(&serde_json::json!({
                         "schema_version": 1,
