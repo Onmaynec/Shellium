@@ -63,3 +63,26 @@ fn appearance_and_startup_export(){
     assert_eq!(s.greeting,"Hello Studio");
     fs::remove_dir_all(root).unwrap();
 }
+
+#[test]
+fn russian_palette_and_confirm(){
+    let root=temp("russian");
+    let cfg=root.join("shellium.toml");
+    let out=run("1\nworkbench\n1\nrussian-test\n2\n2\n3\nred\n4\nff0000\n10\nда\n0\n",&cfg);
+    assert!(out.contains("Центр управления"));
+    assert!(out.contains("Сохранено."));
+    let spec=Store::new(Some(&cfg)).theme("russian-test").unwrap();
+    assert_eq!(spec.palette.user,"#60A5FA");
+    assert_eq!(spec.palette.directory,"#FF0000");
+    assert_eq!(spec.palette.accent,"#FF0000");
+    fs::remove_dir_all(root).unwrap();
+}
+#[test]
+fn welcome_fallback(){
+    let root=temp("welcome");
+    let banner=shellium::startup::welcome(Some(&root.join("shellium.toml")),false).unwrap();
+    assert!(banner.contains("SHELLIUM"));
+    assert!(banner.contains("shellium studio"));
+    assert!(!banner.contains('\x1b'));
+    fs::remove_dir_all(root).unwrap();
+}

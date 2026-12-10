@@ -466,6 +466,7 @@ function Disable-Shellium {
     [CmdletBinding()]
     param()
     Disable-ShelliumContextProfile
+    Disable-ShelliumPresentation
     if ($null -eq $script:Session) { return }
     if (-not (Test-ShelliumOwnership)) {
         $script:Session = $null
@@ -504,6 +505,7 @@ function Get-ShelliumSession {
 # Optional interactive presentation and editing layer. No arbitrary command interception.
 $script:ExperienceKeys = @()
 $script:SystemInfoHook = $null
+$script:CliHook = $null
 $script:ProgressEnabled = $true
 
 function Enable-ShelliumKeys {
@@ -639,12 +641,28 @@ function Invoke-ShelliumCmd {
 function Open-ShelliumStudio {
     [CmdletBinding()]
     param()
-    Invoke-ShelliumData @('studio')
+    if ($null -eq $script:Session) { throw 'Enable-Shellium first.' }
+    $cliArgs=@()
+    if ($script:Session.ConfigPath) { $cliArgs+=@('--config',$script:Session.ConfigPath) }
+    $cliArgs+='studio'
+    & $script:Session.Binary @cliArgs
 }
 function Enable-ShelliumPresentation {
     [CmdletBinding()]
     param([switch]$NoAnimation)
     $script:ProgressEnabled=-not $NoAnimation
+    if ($null -eq $script:CliHook -and $null -ne $script:Session -and -not (Get-Command shellium -ErrorAction SilentlyContinue)) {
+        $cliBody={
+            if ($null -eq $script:Session) { throw 'Enable-Shellium first.' }
+            $cliArgs=@()
+            if ($script:Session.ConfigPath) { $cliArgs+=@('--config',$script:Session.ConfigPath) }
+            $cliArgs+=@($args)
+            & $script:Session.Binary @cliArgs
+        }
+        $cliHook=$script:Module.NewBoundScriptBlock($cliBody)
+        Set-Item -LiteralPath 'Function:global:shellium' -Value $cliHook -ErrorAction Stop
+        $script:CliHook=$cliHook.ToString()
+    }
     if ($null -ne $script:SystemInfoHook) { return }
     $conflict=Get-Command systeminfo -CommandType Alias,Function,Cmdlet -ErrorAction SilentlyContinue
     if ($conflict) { Write-Warning 'Existing systeminfo command preserved. Use Show-ShelliumSystemInfo.'; return }
@@ -663,6 +681,13 @@ function Enable-ShelliumPresentation {
 function Disable-ShelliumPresentation {
     [CmdletBinding()]
     param()
+    if ($null -ne $script:CliHook) {
+        $cli=Get-Command shellium -CommandType Function -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($null -ne $cli -and $cli.ScriptBlock.ToString() -ceq $script:CliHook) {
+            Remove-Item -LiteralPath 'Function:global:shellium' -ErrorAction Stop
+        }
+        $script:CliHook=$null
+    }
     if ($null -eq $script:SystemInfoHook) { return }
     $current=Get-Command systeminfo -CommandType Function -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($null -ne $current -and $current.ScriptBlock.ToString() -ceq $script:SystemInfoHook) {

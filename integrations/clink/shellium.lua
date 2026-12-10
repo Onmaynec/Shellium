@@ -17,7 +17,7 @@ local function register(name)
         "context"..clink.argmatcher():addarg({"inspect","tools","git","profile"}),
         "system"..clink.argmatcher():addflags("--cpu","--json"),
         "terminal"..clink.argmatcher():addarg({"list","detect","show","validate","new","preview","export","install","status","backup","remove"}),
-        "startup"..clink.argmatcher():addarg({"list","preview","new","validate","enable","status","render","disable"}),
+        "startup"..clink.argmatcher():addarg({"list","preview","new","validate","enable","status","render","welcome","disable"}),
         "doctor"..clink.argmatcher():addflags("--json"),
         "config"..clink.argmatcher():addarg({"validate"}),
         "cmd"..clink.argmatcher():addarg({"status"})

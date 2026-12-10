@@ -3,7 +3,7 @@ use crate::{config, productivity::{Catalog,Kind}, render::Context, startup, stor
 use std::{io::{self,BufRead,Write},path::Path};
 
 const MENU:&str="\n===============================================\n  SHELLIUM STUDIO  /  Центр управления\n===============================================\n  1  Тема командной строки\n  2  Оформление окна Windows Terminal\n  3  Приветствие при запуске\n  4  Профили\n  5  Закладки, команды и алиасы\n  6  Импорт / экспорт тем\n  7  Диагностика\n  8  Быстрая настройка\n  0  Выход\n-----------------------------------------------\nВведите номер и нажмите Enter. 0 — назад или выход.";
-const SEGMENTS:&str="user, directory, time, date, host, branch, project, ram, battery, admin, duration, exit_code, native_exit, cpu";
+const SEGMENTS:&str="  user — пользователь | directory — путь (обязателен) | host — компьютер\n  time — время | date — дата | branch — Git-ветка | project — проект\n  ram — память | battery — батарея | admin — права администратора\n  duration — длительность | exit_code — успех | native_exit — код процесса | cpu — CPU";
 
 // Invalid editor field input preserves the last validated draft.
 macro_rules! edit_value {
@@ -260,7 +260,7 @@ fn rgb_input(s:&str)->Result<String,String>{
         let values=parts.iter().map(|p|p.parse::<u8>().map_err(|_|"RGB channels must be 0..255")).collect::<Result<Vec<_>,_>>()?;
         return Ok(format!("#{:02X}{:02X}{:02X}",values[0],values[1],values[2]));
     }
-    themes::sgr(s)?;
+    themes::sgr(s).map_err(|_|"выберите номер 1–12, имя цвета, HEX или три числа 0–255")?;
     Ok(s.into())
 }
 fn parse_segments(s:&str)->Result<Vec<Segment>,String>{

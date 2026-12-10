@@ -152,6 +152,10 @@ The CLI supports bookmark, favorite and alias catalogs. Optional PSReadLine pred
 
 Run `shellium studio` for the numbered interactive configuration hub. Edit prompt themes, RGB palettes, segments, terminal appearance and startup banners; manage profiles and productivity entries, import/export and inspect diagnostics. Explicit confirmation before writes. See [Studio guide](docs/STUDIO.md).
 
+## Experience 0.6.1
+
+Russian Studio, managed interactive startup, formatted system information, configurable PSReadLine keys and explicit cross-shell bridge. See [Experience guide (RU)](docs/EXPERIENCE.md).
+
 ## Configuration
 
 Optional default file: `%LOCALAPPDATA%\Shellium\shellium.toml`. Shellium does not create it automatically. See [example](examples/shellium.toml). Missing default configuration uses built-in defaults; invalid configuration fails visibly. An explicit file must exist. Diagnostics return JSON with exit status 1 for invalid/unreadable configuration.

@@ -41,6 +41,14 @@ jobs:
         if: runner.os == 'Windows' && !cancelled()
         shell: pwsh
         run: .\tests\productivity.ps1 -BinaryPath .\target\release\shellium.exe
+      - name: Experience checks (PowerShell 5.1)
+        if: runner.os == 'Windows' && !cancelled()
+        shell: powershell
+        run: .\tests\experience.ps1 -BinaryPath .\target\release\shellium.exe
+      - name: Experience checks (PowerShell 7)
+        if: runner.os == 'Windows' && !cancelled()
+        shell: pwsh
+        run: .\tests\experience.ps1 -BinaryPath .\target\release\shellium.exe
       - name: CMD session checks
         if: runner.os == 'Windows' && !cancelled()
         shell: cmd

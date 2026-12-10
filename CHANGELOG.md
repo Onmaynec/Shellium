@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.6.1 — Experience & Usability
+
+- Russian Studio, guided numbered palettes and preset selection, named and bare HEX colors.
+- Managed interactive welcome and default banner fallback.
+- Optional PowerShell presentation with staged system report, memory gauge and explicit directory view.
+- Opt-in PSReadLine Tab prediction acceptance, Ctrl+A selection and completion menu; restore known prior bindings.
+- Session-only CLI discovery and explicit CMD/PowerShell bridges, no automatic execution retry.
+- Additional Rust and PowerShell tests; interactive keyboard and visual acceptance pending.
+
 ## v0.6.0 — Interactive Theme Studio
 
 - Interactive numbered terminal hub with eight sections and no raw mode or new dependencies.
