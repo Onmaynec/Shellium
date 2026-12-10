@@ -1,0 +1,214 @@
+use clap::{Parser, Subcommand, ValueEnum};
+use serde::Serialize;
+use shellium::{
+    config::{self, Config, Theme},
+    render::{self, Context},
+};
+use std::{
+    env,
+    io::{self, IsTerminal, Write},
+    path::PathBuf,
+    process::ExitCode,
+};
+
+#[derive(Parser)]
+#[command(version, about)]
+struct Cli {
+    /// Use a specific configuration file instead of the default path.
+    #[arg(long, global = true, value_name = "PATH")]
+    config: Option<PathBuf>,
+    #[command(subcommand)]
+    command: Command,
+}
+
+#[derive(Subcommand)]
+enum Command {
+    /// Report capabilities without changing settings.
+    Doctor {
+        #[arg(long)]
+        json: bool,
+    },
+    /// Check configuration syntax and schema.
+    Config {
+        #[command(subcommand)]
+        command: ConfigCommand,
+    },
+    /// Discover and preview built-in themes.
+    Theme {
+        #[command(subcommand)]
+        command: ThemeCommand,
+    },
+}
+
+#[derive(Subcommand)]
+enum ConfigCommand {
+    Validate {
+        #[arg(long, value_name = "PATH")]
+        file: Option<PathBuf>,
+    },
+}
+
+#[derive(Subcommand)]
+enum ThemeCommand {
+    List,
+    Preview {
+        #[arg(value_enum)]
+        name: Option<ThemeName>,
+        #[arg(long, value_enum, default_value = "auto")]
+        color: Color,
+        #[arg(long)]
+        ascii: bool,
+    },
+}
+
+#[derive(Clone, Copy, ValueEnum)]
+enum ThemeName {
+    Obsidian,
+    Arctic,
+    Cyberpunk,
+    Matrix,
+    Minimal,
+}
+
+impl From<ThemeName> for Theme {
+    fn from(value: ThemeName) -> Self {
+        match value {
+            ThemeName::Obsidian => Self::Obsidian,
+            ThemeName::Arctic => Self::Arctic,
+            ThemeName::Cyberpunk => Self::Cyberpunk,
+            ThemeName::Matrix => Self::Matrix,
+            ThemeName::Minimal => Self::Minimal,
+        }
+    }
+}
+
+#[derive(Clone, Copy, ValueEnum)]
+enum Color {
+    Auto,
+    Always,
+    Never,
+}
+
+fn color_enabled(color: Color) -> bool {
+    match color {
+        Color::Always => true,
+        Color::Never => false,
+        Color::Auto => {
+            io::stdout().is_terminal()
+                && env::var_os("NO_COLOR").is_none()
+                && env::var("TERM").ok().as_deref() != Some("dumb")
+                // Conservative on Windows: do not enable VT or change host state.
+                && (!cfg!(windows) || env::var_os("WT_SESSION").is_some())
+        }
+    }
+}
+
+fn config_for(path: Option<PathBuf>) -> Result<Config, String> {
+    match path {
+        Some(path) => config::load(&path, false),
+        None => match config::default_path() {
+            Some(path) => config::load(&path, true),
+            None => Ok(Config::default()),
+        },
+    }
+}
+
+#[derive(Serialize)]
+struct Diagnostic {
+    schema_version: u32,
+    version: &'static str,
+    os: &'static str,
+    arch: &'static str,
+    target_platform: bool,
+    stdout_terminal: bool,
+    windows_terminal_hint: bool,
+    color_auto: bool,
+    config_status: &'static str,
+    integration: &'static str,
+}
+
+fn run(cli: Cli) -> Result<(String, bool), String> {
+    match cli.command {
+        Command::Doctor { json } => {
+            let valid = config_for(cli.config).is_ok();
+            let report = Diagnostic {
+                schema_version: 1,
+                version: env!("CARGO_PKG_VERSION"),
+                os: env::consts::OS,
+                arch: env::consts::ARCH,
+                target_platform: cfg!(all(windows, target_arch = "x86_64")),
+                stdout_terminal: io::stdout().is_terminal(),
+                windows_terminal_hint: env::var_os("WT_SESSION").is_some(),
+                color_auto: color_enabled(Color::Auto),
+                config_status: if valid { "ok" } else { "invalid_or_unreadable" },
+                integration: "not_implemented",
+            };
+            let output = if json {
+                serde_json::to_string_pretty(&report).map_err(|error| error.to_string())?
+            } else {
+                format!(
+                    "Shellium {}\nOS: {} ({})\nWindows x64 target: {}\nTerminal output: {}\nWindows Terminal hint: {}\nAuto color: {}\nConfiguration: {}\nShell integration: {}",
+                    report.version, report.os, report.arch, report.target_platform,
+                    report.stdout_terminal, report.windows_terminal_hint, report.color_auto,
+                    report.config_status, report.integration
+                )
+            };
+            Ok((output, valid))
+        }
+        Command::Config {
+            command: ConfigCommand::Validate { file },
+        } => {
+            if file.is_some() && cli.config.is_some() {
+                return Err("use either --config or --file, not both".into());
+            }
+            let config = config_for(file.or(cli.config))?;
+            Ok((
+                format!("Valid configuration (schema {}, theme {})", config.schema_version, config.theme.name()),
+                true,
+            ))
+        }
+        Command::Theme {
+            command: ThemeCommand::List,
+        } => Ok((
+            Theme::ALL.map(Theme::name).join("\n"),
+            true,
+        )),
+        Command::Theme {
+            command: ThemeCommand::Preview { name, color, ascii },
+        } => {
+            let config = config_for(cli.config)?;
+            let theme = name.map(Theme::from).unwrap_or(config.theme);
+            let context = Context {
+                user: "developer",
+                directory: "C:/Projects/Shellium",
+                branch: Some("main"),
+            };
+            Ok((
+                render::prompt(theme, context, color_enabled(color), ascii || config.ascii),
+                true,
+            ))
+        }
+    }
+}
+
+fn main() -> ExitCode {
+    match run(Cli::parse()) {
+        Ok((output, success)) => {
+            if let Err(error) = writeln!(io::stdout().lock(), "{output}") {
+                if error.kind() != io::ErrorKind::BrokenPipe {
+                    eprintln!("shellium: output failed: {}", error.kind());
+                    return ExitCode::FAILURE;
+                }
+            }
+            if success {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::FAILURE
+            }
+        }
+        Err(error) => {
+            eprintln!("shellium: {error}");
+            ExitCode::FAILURE
+        }
+    }
+}

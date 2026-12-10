@@ -2,25 +2,44 @@
 
 **Your Shell. Your Rules.**
 
-Windows shell customization framework for Command Prompt, Windows PowerShell and PowerShell 7, with optional Windows Terminal integration.
+Windows shell customization framework for CMD, Windows PowerShell and PowerShell 7.
 
-> Project status: design / pre-alpha. No installable release or working shell integration is available yet.
+**Current milestone: v0.1.0-alpha.1 — Foundation.** This is a developer preview, not a shell installer.
 
-## Vision
+## Build
 
-- A consistent, themeable prompt and startup experience across supported shells.
-- Declarative themes and profiles, managed locally through a single CLI.
-- Optional developer context, shell productivity features and an interactive theme editor.
-- Safe, reversible, user-scoped integration without replacing Windows system binaries.
+Install stable Rust via [rustup](https://rustup.rs/), then:
 
-## Proposed platform
+```sh
+cargo build --release
+cargo test --all-targets
+```
 
-Windows 10/11 x64; Rust core; PowerShell 5.1 and 7; native CMD baseline with optional Clink support. Windows Terminal appearance is managed independently of shell prompts.
+On Windows the executable is `target\release\shellium.exe`. Build artifacts may be available on successful [GitHub Actions runs](https://github.com/Onmaynec/Shellium/actions).
 
-## Development
+## Usage
 
-The first milestone is **v0.1.0-alpha.1 — Foundation**. See the [architecture](docs/ARCHITECTURE.md) and [roadmap](docs/ROADMAP.md) for the proposed design and acceptance gates.
+```sh
+shellium --version
+shellium doctor --json
+shellium theme list
+shellium theme preview cyberpunk
+shellium theme preview matrix --ascii
+shellium theme preview arctic --color always
+shellium config validate --file examples/shellium.toml
+shellium --config examples/shellium.toml theme preview
+```
 
-The intended license is MIT, subject to final project approval. Features and interfaces described here are planned, not implemented.
+The five built-in themes are Obsidian, Arctic, Cyberpunk, Matrix and Minimal. Preview uses sample user, directory and branch data. Automatic color is disabled for redirected output, NO_COLOR, dumb terminals and unrecognized Windows hosts. Explicit --color always emits ANSI even when redirected.
 
-Shellium is an independent project, not affiliated with Microsoft or other similarly named projects.
+## Configuration
+
+Optional default file: `%LOCALAPPDATA%\Shellium\shellium.toml`. Shellium does not create it automatically. See [example](examples/shellium.toml). Missing default configuration uses built-in defaults; invalid configuration fails visibly. An explicit file must exist. Diagnostics return JSON with exit status 1 for invalid/unreadable configuration.
+
+## Scope and development
+
+Foundation is read-only: no profile edits, registry changes, background service, telemetry or command execution from themes. Windows x64 is the target; Linux CI checks portable core behavior. Native Windows shell hooks are planned for later milestones.
+
+See [architecture](docs/ARCHITECTURE.md), [roadmap](docs/ROADMAP.md) and [changelog](CHANGELOG.md). The proposed MIT license remains pending approval.
+
+Shellium is independent and not affiliated with Microsoft or similarly named projects.
