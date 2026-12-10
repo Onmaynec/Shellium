@@ -12,3 +12,4 @@ pub mod productivity;
 pub mod studio;
 pub mod visual;
 pub mod tui;
+pub mod bridge;

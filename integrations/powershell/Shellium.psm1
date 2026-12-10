@@ -671,7 +671,7 @@ function Set-ShelliumPresentationStyle {
 function Get-ShelliumPresentationStatus {
     [CmdletBinding()]
     param()
-    [pscustomobject]@{ Style=$script:PresentationStyle; Animation=$script:ProgressEnabled; Active=$script:PresentationActive; Routing=[bool]$script:RoutingBinding; Commands=@('systeminfo','ipconfig','tasklist','dir'); Version='0.6.3' }
+    [pscustomobject]@{ Style=$script:PresentationStyle; Animation=$script:ProgressEnabled; Active=$script:PresentationActive; Routing=[bool]$script:RoutingBinding; Commands=@('systeminfo','ipconfig','tasklist','dir'); Version='0.6.4' }
 }
 function Write-ShelliumPaint {
     param([string]$Text,[ConsoleColor]$Color='White',[switch]$NoNewline)
@@ -870,6 +870,30 @@ $script:RoutingBinding=$null
 $script:CliPath=$null
 $script:PresentationActive=$false
 $script:RoutingRequested=$true
+function Show-ShelliumVolumes {
+    [CmdletBinding()]
+    param([switch]$AsObject)
+    $items=@(Get-CimInstance Win32_LogicalDisk -Filter 'DriveType = 3' -OperationTimeoutSec 8 -ErrorAction Stop | ForEach-Object {
+        $total=[double]$_.Size
+        $free=[double]$_.FreeSpace
+        [pscustomobject]@{ Drive=$_.DeviceID; Label=$_.VolumeName; FileSystem=$_.FileSystem; TotalGiB=[Math]::Round($total/1GB,2); FreeGiB=[Math]::Round($free/1GB,2); UsedPercent=$(if ($total -gt 0) {100*($total-$free)/$total} else {0}) }
+    })
+    if ($AsObject) { return $items }
+    Write-ShelliumTitle 'ЛОКАЛЬНЫЕ ДИСКИ'
+    foreach ($item in $items) {
+        Write-ShelliumSection (ConvertTo-ShelliumSafeText ("$($item.Drive) $($item.Label)") $false)
+        Write-ShelliumLabel 'Файловая система' $item.FileSystem
+        Write-ShelliumLabel 'Свободно' "$($item.FreeGiB) / $($item.TotalGiB) GiB"
+        Write-ShelliumGauge 'Занято' $item.UsedPercent
+    }
+}
+function Get-ShelliumKeyPreferences {
+    [CmdletBinding()]
+    param()
+    $raw=Invoke-ShelliumData @('visual','show')
+    $v=($raw -join [Environment]::NewLine)|ConvertFrom-Json -ErrorAction Stop
+    [pscustomobject]@{ Enabled=$v.keys; Routing=$v.routing; EditorKeys=@($script:ExperienceKeys|ForEach-Object Chord); RoutingActive=[bool]$script:RoutingBinding }
+}
 function Resolve-ShelliumPresentationCommand {
     [CmdletBinding()]
     param([AllowEmptyString()][string]$Line)
@@ -942,6 +966,7 @@ function Enable-ShelliumPresentation {
             $script:CliPath=@{Before=$before;Applied=$env:PATH}
         }
     }
+    if ($settings -and $settings.keys -eq $false) { Disable-ShelliumKeys } else { Enable-ShelliumKeys }
     if ($script:RoutingRequested) { Enable-ShelliumRouting } else { Disable-ShelliumRouting }
     $script:PresentationActive=$true
 }
@@ -957,4 +982,4 @@ function Disable-ShelliumPresentation {
     $script:PresentationActive=$false
 }
 $ExecutionContext.SessionState.Module.OnRemove = { try { Disable-ShelliumPresentation } finally { try { Disable-ShelliumKeys } finally { try { Disable-ShelliumFavoriteKey } finally { try { Disable-ShelliumSmart } finally { Disable-Shellium } } } } }
-Export-ModuleMember -Function Enable-Shellium, Disable-Shellium, Get-ShelliumSession, Update-ShelliumContext, Jump-Shellium, Save-ShelliumBookmark, Get-ShelliumFavorite, Invoke-ShelliumAlias, Enable-ShelliumSmart, Disable-ShelliumSmart, Get-ShelliumSmartStatus, Get-ShelliumHistoryStats, Measure-ShelliumPrompt, Enable-ShelliumContextProfile, Disable-ShelliumContextProfile, Get-ShelliumBookmark, Insert-ShelliumFavorite, Enable-ShelliumFavoriteKey, Disable-ShelliumFavoriteKey, Enable-ShelliumKeys, Disable-ShelliumKeys, Get-ShelliumKeys, Show-ShelliumSystemInfo, Show-ShelliumDirectory, Invoke-ShelliumCmd, Open-ShelliumStudio, Enable-ShelliumPresentation, Disable-ShelliumPresentation, Set-ShelliumPresentationStyle, Get-ShelliumPresentationStatus, Show-ShelliumNetwork, Show-ShelliumProcesses, Show-ShelliumPing, Show-ShelliumGitStatus, Resolve-ShelliumPresentationCommand, Show-ShelliumTree, Invoke-ShelliumBuild
+Export-ModuleMember -Function Enable-Shellium, Disable-Shellium, Get-ShelliumSession, Update-ShelliumContext, Jump-Shellium, Save-ShelliumBookmark, Get-ShelliumFavorite, Invoke-ShelliumAlias, Enable-ShelliumSmart, Disable-ShelliumSmart, Get-ShelliumSmartStatus, Get-ShelliumHistoryStats, Measure-ShelliumPrompt, Enable-ShelliumContextProfile, Disable-ShelliumContextProfile, Get-ShelliumBookmark, Insert-ShelliumFavorite, Enable-ShelliumFavoriteKey, Disable-ShelliumFavoriteKey, Enable-ShelliumKeys, Disable-ShelliumKeys, Get-ShelliumKeys, Show-ShelliumSystemInfo, Show-ShelliumDirectory, Invoke-ShelliumCmd, Open-ShelliumStudio, Enable-ShelliumPresentation, Disable-ShelliumPresentation, Set-ShelliumPresentationStyle, Get-ShelliumPresentationStatus, Show-ShelliumNetwork, Show-ShelliumProcesses, Show-ShelliumPing, Show-ShelliumGitStatus, Resolve-ShelliumPresentationCommand, Show-ShelliumTree, Invoke-ShelliumBuild, Show-ShelliumVolumes, Get-ShelliumKeyPreferences

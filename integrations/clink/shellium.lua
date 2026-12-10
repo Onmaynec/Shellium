@@ -8,8 +8,9 @@ local function theme()
 end
 local function register(name)
     clink.argmatcher(name):addflags("--help","--version","--config","--profile"):addarg({
+        "bridge"..clink.argmatcher():addarg({"plan","run"}),
         "visual"..clink.argmatcher():addarg({"show","set","reset"}),
-        "studio"..clink.argmatcher():addflags("--color","--help"),
+        "studio"..clink.argmatcher():addflags("--classic","--color","--help"),
         "bookmark"..catalog(),
         "favorite"..catalog(),
         "alias"..catalog(),

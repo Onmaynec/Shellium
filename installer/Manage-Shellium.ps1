@@ -1,7 +1,7 @@
 # Safe per-user installation. Run in Windows PowerShell or PowerShell 7.
 [CmdletBinding()]
 param(
-    [ValidateSet('Plan','Install','Uninstall','Status')]
+    [ValidateSet('Plan','Install','Uninstall','Status','Upgrade')]
     [string]$Action = 'Plan',
     [ValidateSet('PowerShell','Cmd')]
     [string]$Shell = 'PowerShell',
@@ -190,6 +190,56 @@ if ($Action -eq 'Plan' -or $Action -eq 'Status') {
     }
     return
 }
+if ($Action -eq 'Upgrade') {
+    if ($status -ne 'installed') { throw 'Upgrade requires a healthy installed profile. Run Status first.' }
+    Assert-Payload $state $false
+    # The activation block and payload layout are unchanged in 0.6.4.
+    # Stage an exact backup before touching managed files; never edit profile.
+    $oldManifestHash=Get-Hash $manifestPath
+    $changed=@()
+    foreach ($relative in $payload) {
+        $from=Join-Path $source $relative
+        $hash=Get-Hash $from
+        if (-not $hash) { throw "Missing source payload: $relative. Build first." }
+        if ($hash -ne $state.files.PSObject.Properties[$relative].Value) { $changed+=@{Relative=$relative;NewHash=$hash;OldHash=$state.files.PSObject.Properties[$relative].Value} }
+    }
+    if (-not $changed.Count) { Write-Output 'Already current; no changes made.'; return }
+    if ($state.original_exists) {
+        $originalBackup=Join-Path $backupDir ($state.backup_id+'.bin')
+        if ((Get-Hash $originalBackup) -ne $state.original_hash) { throw 'Original profile backup is invalid.' }
+    }
+    $upgradeBackup=Join-Path $backupDir ('upgrade-'+[guid]::NewGuid().ToString('N'))
+    foreach ($item in $changed) {
+        $dest=Join-Path $root $item.Relative
+        $backup=Join-Path $upgradeBackup $item.Relative
+        Write-Atomic $backup ([IO.File]::ReadAllBytes($dest)) $null
+        if ((Get-Hash $backup) -ne $item.OldHash) { throw 'Managed file changed during backup.' }
+    }
+    Write-Atomic (Join-Path $upgradeBackup 'manifest.json') ([IO.File]::ReadAllBytes($manifestPath)) $null
+    $applied=@()
+    try {
+        foreach ($item in $changed) {
+            $bytes=[IO.File]::ReadAllBytes((Join-Path $source $item.Relative))
+            if ((Get-ByteHash $bytes) -ne $item.NewHash) { throw 'Source changed during upgrade.' }
+            Write-Atomic (Join-Path $root $item.Relative) $bytes $item.OldHash
+            $applied+=@($item)
+            $state.files.PSObject.Properties[$item.Relative].Value=$item.NewHash
+        }
+        if ((Get-Hash $destination) -ne $state.applied_hash) { throw 'Profile changed during upgrade.' }
+        Write-Atomic $manifestPath ([Text.Encoding]::UTF8.GetBytes(($state|ConvertTo-Json -Depth 5))) $oldManifestHash
+    } catch {
+        $failure=$_
+        foreach ($item in $applied) {
+            try { Write-Atomic (Join-Path $root $item.Relative) ([IO.File]::ReadAllBytes((Join-Path $upgradeBackup $item.Relative))) $item.NewHash }
+            catch { Write-Warning "Rollback failed for $($item.Relative); use retained backup." }
+        }
+        Write-Warning "Upgrade interrupted; backup retained at $upgradeBackup. Inspect Status before retrying."
+        throw $failure
+    }
+    Write-Output "Updated $target. Backup: $upgradeBackup. Open a new shell."
+    return
+}
+
 if ($Action -eq 'Install') {
     if ($null -ne $state) {
         if ($status -ne 'installed') { throw 'Existing installation is incomplete or conflicted; uninstall or recover first.' }

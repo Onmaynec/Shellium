@@ -32,6 +32,8 @@ struct Cli {
 enum Command {
     /// Open the interactive terminal configuration studio.
     Studio { #[arg(long, value_enum, default_value = "auto")] color: Color, #[arg(long)] classic: bool },
+    /// Explicit, fixed cross-shell recipes.
+    Bridge { #[command(subcommand)] command: BridgeCommand },
     /// Manage persistent presentation preferences.
     Visual { #[command(subcommand)] command: VisualCommand },
     /// Manage directory bookmarks (local data only).
@@ -75,6 +77,11 @@ enum Command {
     },
 }
 
+#[derive(Subcommand)]
+enum BridgeCommand {
+    Plan { recipe: shellium::bridge::Recipe },
+    Run { recipe: shellium::bridge::Recipe },
+}
 #[derive(Subcommand)]
 enum VisualCommand {
     Show,
@@ -286,6 +293,12 @@ fn run(cli: Cli) -> Result<(String, bool), String> {
     let profile = cli.profile.as_deref();
     match cli.command {
         Command::Studio { color, classic } => { if classic { shellium::studio::interactive(path,color_enabled(color))?; } else { shellium::tui::interactive(path,color_enabled(color))?; } Ok((String::new(),true)) }
+        Command::Bridge { command } => {
+            match command {
+                BridgeCommand::Plan {recipe}=>Ok((ascii_json(&serde_json::to_value(shellium::bridge::plan(recipe)).map_err(|_|"cannot serialize bridge plan")?),true)),
+                BridgeCommand::Run {recipe}=>{shellium::bridge::run(recipe)?;Ok((String::new(),true))}
+            }
+        }
         Command::Visual { command } => {
             use shellium::visual::Visual;
             let result=match command {

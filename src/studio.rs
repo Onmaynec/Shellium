@@ -218,12 +218,12 @@ impl<R:BufRead,W:Write> Ui<R,W>{
         use crate::visual::{Style,Visual};
         let mut draft=Visual::load(config)?;
         loop {
-            self.say(&format!("Стиль: {:?} | Анимация: {} | Оформление команд: {}",draft.style,draft.animation,draft.routing))?;
-            self.say("1 Modern — цвета и шкалы   2 Minimal — компактно   3 Mono — без цвета\n4 Анимация вкл/выкл   5 Оформление команд вкл/выкл\n6 Сохранить   0 Назад без сохранения")?;
+            self.say(&format!("Стиль: {:?} | Анимация: {} | Оформление команд: {} | Клавиши: {}",draft.style,draft.animation,draft.routing,draft.keys))?;
+            self.say("1 Modern — цвета и шкалы   2 Minimal — компактно   3 Mono — без цвета\n4 Анимация вкл/выкл   5 Оформление команд вкл/выкл\n6 Сохранить   7 Клавиши вкл/выкл   0 Назад без сохранения")?;
             let Some(action)=self.ask("Выбор")? else{return Ok(())};
             match action.as_str(){
                 "1"=>draft.style=Style::Modern,"2"=>draft.style=Style::Minimal,"3"=>draft.style=Style::Mono,
-                "4"=>draft.animation = !draft.animation,"5"=>draft.routing = !draft.routing,
+                "4"=>draft.animation = !draft.animation,"5"=>draft.routing = !draft.routing,"7"=>draft.keys = !draft.keys,
                 "6"=>{if self.confirm("Сохранить визуальные настройки? (да/нет)")?{draft.save(config)?;self.say("Сохранено. Перезапустите оболочку.")?;return Ok(());}},
                 "0"=>return Ok(()),_=>self.say("Введите номер из меню.")?,
             }
