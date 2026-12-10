@@ -7,7 +7,7 @@ try {
     [IO.Directory]::CreateDirectory($root) | Out-Null
     $cfg=Join-Path $root 'shellium.toml'
     [IO.File]::WriteAllLines($cfg,[string[]]@('schema_version=1',"theme='obsidian'"))
-    & $binary --config $cfg visual set --style minimal --animation false --routing false | Out-Null
+    & $binary --config $cfg visual set --style minimal --animation false --routing false --keys false | Out-Null
     Assert-True ($LASTEXITCODE -eq 0) 'Visual settings write failed.'
     Import-Module (Join-Path $PSScriptRoot '..\integrations\powershell\Shellium.psd1') -DisableNameChecking
     Enable-Shellium -BinaryPath $binary -ConfigPath $cfg -Color Never
@@ -18,8 +18,12 @@ try {
     foreach ($name in @('systeminfo','ipconfig','tasklist')) {
         Assert-True ((Get-Command $name).CommandType -eq 'Application') 'Native command was shadowed.'
     }
+    $keys=Get-ShelliumKeyPreferences
+    Assert-True (-not $keys.Enabled -and -not $keys.Routing) 'Keyboard preferences failed.'
     $version=shellium --version
-    Assert-True ($version -eq 'shellium 0.6.3') 'CLI discovery failed.'
+    Assert-True ($version -eq 'shellium 0.6.4') 'CLI discovery failed.'
+    $recipe=shellium bridge plan date | ConvertFrom-Json
+    Assert-True ($recipe.shell -eq 'powershell') 'Bridge plan failed.'
     $bridge=Invoke-ShelliumCmd 'echo ShelliumBridge'
     Assert-True ($bridge -eq 'ShelliumBridge') 'CMD bridge failed.'
     Assert-True ((Resolve-ShelliumPresentationCommand 'systeminfo') -eq 'Show-ShelliumSystemInfo') 'Router mapping failed.'

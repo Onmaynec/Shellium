@@ -128,7 +128,10 @@ fn editor(store:&Store,color:bool)->Result<(),String>{
             }
             row(&mut out,7,&format!("  Канал: {}  |  {:?}  |  пробел: изменить layout",["R","G","B"][channel],draft.layout),color,false,w).map_err(err)?;
             row(&mut out,9,"  ПРЕДПРОСМОТР",color,false,w).map_err(err)?;
-            let preview=themes::preview(&draft,Context{user:"dev",directory:"C:/Shellium",branch:Some("main")},color,false)?;
+            let fixture=Context{user:"dev",directory:"C:/Shellium",branch:Some("main")};
+            let plain=themes::preview(&draft,fixture,false,false)?;
+            let fits=plain.lines().all(|line|line.chars().count()<w.saturating_sub(3) as usize);
+            let preview=if fits{themes::preview(&draft,Context{user:"dev",directory:"C:/Shellium",branch:Some("main")},color,false)?}else{plain.lines().map(|line|line.chars().take(w.saturating_sub(3) as usize).collect::<String>()).collect::<Vec<_>>().join("\n")};
             // Theme preview is validated; write each line at an explicit row.
             for (i,line) in preview.lines().take(2).enumerate(){
                 queue!(out,MoveTo(2,10+i as u16),Print(line),ResetColor).map_err(err)?;
@@ -141,6 +144,8 @@ fn editor(store:&Store,color:bool)->Result<(),String>{
         }
         let k=next_key().map_err(err)?;
         if k.code==KeyCode::Char('c')&&k.modifiers.contains(KeyModifiers::CONTROL){return Ok(());}
+        let (w,h)=terminal::size().map_err(err)?;
+        if (w<62||h<20)&&k.code!=KeyCode::Esc{continue;}
         if confirm{
             match k.code{
                 KeyCode::Esc=>confirm=false,
@@ -149,8 +154,7 @@ fn editor(store:&Store,color:bool)->Result<(),String>{
                     let result=store.save_theme(&draft);
                     match result{
                         Ok(())=>{
-                            if activate{store.select(&Profile{schema_version:1,theme:draft.name.clone(),ascii:false})?;}
-                            message="Сохранено. Для новой темы перезапустите оболочку.".into();
+                            message=if activate{match store.select(&Profile{schema_version:1,theme:draft.name.clone(),ascii:false}){Ok(())=>"Сохранено и выбрано. Перезапустите оболочку.".into(),Err(e)=>format!("Тема сохранена, но не активирована: {e}")}}else{"Тема сохранена. Активируйте её через Профили.".into()};
                         },
                         Err(e)=>message=format!("Ошибка: {e}"),
                     }
@@ -202,6 +206,8 @@ fn visual(config:Option<&Path>,color:bool)->Result<(),String>{
         }
         let k=next_key().map_err(err)?;
         if k.code==KeyCode::Char('c')&&k.modifiers.contains(KeyModifiers::CONTROL){return Ok(());}
+        let (w,h)=terminal::size().map_err(err)?;
+        if (w<62||h<20)&&k.code!=KeyCode::Esc{continue;}
         if confirm{
             match k.code{KeyCode::Enter=>{v.save(config)?;message="Сохранено. Перезапустите оболочку.".into();confirm=false;},KeyCode::Esc=>confirm=false,_=>{}}
             continue;
@@ -230,7 +236,7 @@ pub fn interactive(config:Option<&Path>,color:bool)->Result<(),String>{
     let store=Store::new(config);
     let mut index=0;
     loop{
-        let guard=Screen::enter().map_err(err)?;
+        let guard=match Screen::enter(){Ok(guard)=>guard,Err(_)=>return crate::studio::interactive(config,color)};
         let mut out=io::stdout();
         loop{
             if let Some((w,_))=size_ok(&mut out,color).map_err(err)?{

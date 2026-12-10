@@ -15,3 +15,5 @@ Run shellium studio, or shellium --config PATH studio for an isolated configurat
 All writes are explicit and require typing yes. Invalid field values retain the last validated draft; file/IO errors return to main menu. Explicit output paths and configuration roots are user-selected; use trusted local folders. There is no automatic rollback of previously confirmed changes. This release does not yet offer mouse interaction, arrow-key navigation, a graphical color wheel or a full-screen TUI. No new dependencies. Scripted I/O tests cover draft validation, cancellation, no overwrite, activation, catalog and export. Manual acceptance on Windows Terminal remains necessary.
 
 Since 0.6.1 the menu is Russian, preset and palette choices support numbers, and confirmation accepts да or yes. See EXPERIENCE.md for managed startup and keyboard settings.
+
+0.6.4: see [Studio 2.0](STUDIO2.md) for the full-screen dashboard and RGB editor; --classic retains this interface.

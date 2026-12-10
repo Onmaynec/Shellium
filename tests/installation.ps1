@@ -15,6 +15,8 @@ try {
     Assert-True ($before -ne $after) 'Profile not modified.'
     & $installer -Action Install -Shell PowerShell -SandboxRoot $root
     Assert-True ((Get-FileHash $profilePath).Hash -eq $after) 'Repeated install changed profile.'
+    & $installer -Action Upgrade -Shell PowerShell -SandboxRoot $root
+    Assert-True ((Get-FileHash $profilePath).Hash -eq $after) 'No-op upgrade changed profile.'
     $generated = [IO.File]::ReadAllText($profilePath)
     $tokens=$null; $errors=$null
     $null=[System.Management.Automation.Language.Parser]::ParseInput($generated,[ref]$tokens,[ref]$errors)
@@ -27,6 +29,9 @@ try {
     $failed = $false
     try { & $installer -Action Uninstall -Shell PowerShell -SandboxRoot $root } catch { $failed = $true }
     Assert-True $failed 'External profile edit not detected.'
+    $failed=$false
+    try { & $installer -Action Upgrade -Shell PowerShell -SandboxRoot $root } catch { $failed=$true }
+    Assert-True $failed 'Upgrade allowed a conflicting profile.'
     Assert-True ((Get-FileHash $profilePath).Hash -eq $conflictHash) 'External change overwritten.'
     [IO.File]::WriteAllBytes($profilePath,$installedBytes)
     & $installer -Action Uninstall -Shell PowerShell -SandboxRoot $root

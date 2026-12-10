@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.6.4 — Studio 2.0 & Universal Shell
+
+- Full-screen dashboard, live RGB editor with safe save-as and activation, visual settings and help.
+- Persistent keyboard enhancement preference, compatible with existing visual files.
+- Fixed cross-shell recipes, local disk capacity report and welcome help.
+- Managed payload upgrade with preflight, backups and best-effort rollback, no profile rewrite.
+- Classic menu fallback and regression tests; other editors retain guided line input.
+
 ## v0.6.3 — Visual Experience & Animation Engine
 
 - Persistent visual preferences and Studio section 9.

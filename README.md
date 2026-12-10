@@ -160,6 +160,10 @@ Russian Studio, managed interactive startup, formatted system information, confi
 
 Persistent visual settings, interactive PSReadLine routing without shadowing native commands, bounded tree view and Cargo build summary. See [Visual guide (RU)](docs/VISUAL.md).
 
+## Studio 2.0 (0.6.4)
+
+Run `shellium studio` for an arrow-key dashboard and live RGB editor. `--classic` opens the previous menus. Fixed cross-shell recipes via `shellium bridge plan/run`, persistent keyboard preferences, disk report and managed `Upgrade` action. See [Studio 2.0](docs/STUDIO2.md).
+
 ## Configuration
 
 Optional default file: `%LOCALAPPDATA%\Shellium\shellium.toml`. Shellium does not create it automatically. See [example](examples/shellium.toml). Missing default configuration uses built-in defaults; invalid configuration fails visibly. An explicit file must exist. Diagnostics return JSON with exit status 1 for invalid/unreadable configuration.

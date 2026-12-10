@@ -9,10 +9,10 @@ fn visual_cli_roundtrip_and_studio(){
     let default=Visual::load(Some(&cfg)).unwrap();
     assert_eq!(default.style,Style::Modern);
     assert!(!root.join("visual.toml").exists());
-    assert!(run(&["visual","set","--style","mono","--animation","false","--routing","false"]).status.success());
+    assert!(run(&["visual","set","--style","mono","--animation","false","--routing","false","--keys","false"]).status.success());
     let saved=Visual::load(Some(&cfg)).unwrap();
     assert_eq!(saved.style,Style::Mono);
-    assert!(!saved.animation && !saved.routing);
+    assert!(!saved.animation && !saved.routing && !saved.keys);
     let before=fs::read(root.join("visual.toml")).unwrap();
     let mut out=Vec::new();
     studio::run(Cursor::new(b"9\n1\n4\n0\n0\n"),&mut out,Some(&cfg),false).unwrap();
@@ -20,7 +20,8 @@ fn visual_cli_roundtrip_and_studio(){
     studio::run(Cursor::new("9\n2\n4\n6\nда\n0\n".as_bytes()),&mut out,Some(&cfg),false).unwrap();
     let saved=Visual::load(Some(&cfg)).unwrap();
     assert_eq!(saved.style,Style::Minimal);
-    assert!(saved.animation && !saved.routing);
+    assert!(saved.animation && !saved.routing && !saved.keys);
+    assert!(Visual::parse("schema_version=1\nstyle='mono'\nanimation=true\nrouting=true").unwrap().keys);
     assert!(run(&["visual","reset"]).status.success());
     assert!(!root.join("visual.toml").exists());
     assert!(Visual::parse("schema_version=1\nstyle='mono'\nanimation=true\nrouting=true\ncommand='bad'").is_err());
