@@ -1,8 +1,9 @@
 # ASCII source for Windows PowerShell 5.1.
 $script:Session = $null
+$script:Module = $ExecutionContext.SessionState.Module
 
 function Get-ShelliumGlobalPrompt {
-    Get-Item -LiteralPath 'Function:global:prompt' -ErrorAction SilentlyContinue
+    Get-Command -Name prompt -CommandType Function -ErrorAction SilentlyContinue | Select-Object -First 1
 }
 function ConvertTo-ShelliumSafeText {
     param([string]$Text, [bool]$Ascii)
@@ -140,9 +141,9 @@ function Enable-Shellium {
     # Bind a unique textual marker to this module's session state instead.
     $marker = [guid]::NewGuid().ToString('N')
     $body = "# Shellium session $marker" + [Environment]::NewLine + $script:PromptBody.ToString()
-    $hook = $ExecutionContext.SessionState.Module.NewBoundScriptBlock([scriptblock]::Create($body))
+    $hook = $script:Module.NewBoundScriptBlock([scriptblock]::Create($body))
     Set-Item -LiteralPath 'Function:global:prompt' -Value $hook -ErrorAction Stop
-    $state.Hook = (Get-ShelliumGlobalPrompt).ScriptBlock.ToString()
+    $state.Hook = $hook.ToString()
     $script:Session = $state
 }
 function Disable-Shellium {

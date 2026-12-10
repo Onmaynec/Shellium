@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.1.0-alpha.4 — Safe Installation
+
+- Explicit per-user Plan, Install, Status, and Uninstall operations.
+- Current-user console profile integration for each PowerShell edition; byte-preserving backup and conflict refusal.
+- Dedicated CMD Start menu shortcut, no AutoRun registry modification.
+- Managed payload copies, SHA-256 ownership manifest, retained profile backup, atomic file replacement and idempotent install/uninstall.
+- Read-only Windows console VT mode detection in addition to WT_SESSION.
+- Correct PowerShell module scope capture and prompt ownership lookup; isolated installation tests.
+- No global PATH or execution-policy changes, no in-place payload upgrade yet.
+
 ## v0.1.0-alpha.3 — CMD Session
 
 - Native CMD session activation and restore scripts with Rust-generated, validated plans.

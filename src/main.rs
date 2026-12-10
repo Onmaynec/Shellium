@@ -117,7 +117,7 @@ fn color_enabled(color: Color) -> bool {
                 && env::var_os("NO_COLOR").is_none()
                 && env::var("TERM").ok().as_deref() != Some("dumb")
                 // Conservative on Windows: do not enable VT or change host state.
-                && (!cfg!(windows) || env::var_os("WT_SESSION").is_some())
+                && (!cfg!(windows) || shellium::console::enabled() || env::var_os("WT_SESSION").is_some())
         }
     }
 }
@@ -168,7 +168,7 @@ fn run(cli: Cli) -> Result<(String, bool), String> {
                             .ok_or("unknown SHELLIUM_CMD_THEME")?,
                     };
                     let color = match read("SHELLIUM_CMD_COLOR")?.as_deref() {
-                        None | Some("auto") => env::var_os("WT_SESSION").is_some()
+                        None | Some("auto") => (shellium::console::enabled() || env::var_os("WT_SESSION").is_some())
                             && env::var_os("NO_COLOR").is_none()
                             && env::var("TERM").ok().as_deref() != Some("dumb"),
                         Some("always") => true,

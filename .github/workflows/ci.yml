@@ -21,17 +21,25 @@ jobs:
       - run: cargo test --all-targets
       - run: cargo build --release
       - name: PowerShell 5.1 session checks
-        if: runner.os == 'Windows'
+        if: runner.os == 'Windows' && !cancelled()
         shell: powershell
         run: .\tests\powershell-session.ps1 -BinaryPath .\target\release\shellium.exe
       - name: PowerShell 7 session checks
-        if: runner.os == 'Windows'
+        if: runner.os == 'Windows' && !cancelled()
         shell: pwsh
         run: .\tests\powershell-session.ps1 -BinaryPath .\target\release\shellium.exe
       - name: CMD session checks
-        if: runner.os == 'Windows'
+        if: runner.os == 'Windows' && !cancelled()
         shell: cmd
         run: call tests\cmd-session.cmd
+      - name: Safe installation checks (PowerShell 5.1)
+        if: runner.os == 'Windows' && !cancelled()
+        shell: powershell
+        run: .\tests\installation.ps1
+      - name: Safe installation checks (PowerShell 7)
+        if: runner.os == 'Windows' && !cancelled()
+        shell: pwsh
+        run: .\tests\installation.ps1
       - if: runner.os == 'Windows'
         uses: actions/upload-artifact@v4
         with:
@@ -43,4 +51,5 @@ jobs:
             examples/shellium.toml
             integrations/powershell/
             integrations/cmd/
+            installer/
           if-no-files-found: error

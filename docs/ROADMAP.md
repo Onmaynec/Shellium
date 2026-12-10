@@ -1,6 +1,6 @@
 # Shellium — roadmap
 
-Milestones alpha.1 through alpha.3 have source implementations; alpha.3 acceptance depends on CI and manual Windows checks. Later versions are planned. Release only after their acceptance gates pass; versions may change.
+Milestones alpha.1 through alpha.4 have source implementations; alpha.4 acceptance depends on CI and manual Windows checks. Later versions are planned. Release only after their acceptance gates pass; versions may change.
 
 | Version | Milestone | Acceptance gate |
 |---|---|---|
