@@ -156,6 +156,10 @@ Run `shellium studio` for the numbered interactive configuration hub. Edit promp
 
 Russian Studio, managed interactive startup, formatted system information, configurable PSReadLine keys and explicit cross-shell bridge. See [Experience guide (RU)](docs/EXPERIENCE.md) and [Presentation Engine](docs/PRESENTATION.md).
 
+## Visual Experience 0.6.3
+
+Persistent visual settings, interactive PSReadLine routing without shadowing native commands, bounded tree view and Cargo build summary. See [Visual guide (RU)](docs/VISUAL.md).
+
 ## Configuration
 
 Optional default file: `%LOCALAPPDATA%\Shellium\shellium.toml`. Shellium does not create it automatically. See [example](examples/shellium.toml). Missing default configuration uses built-in defaults; invalid configuration fails visibly. An explicit file must exist. Diagnostics return JSON with exit status 1 for invalid/unreadable configuration.

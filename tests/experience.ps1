@@ -7,37 +7,38 @@ try {
     [IO.Directory]::CreateDirectory($root) | Out-Null
     $cfg=Join-Path $root 'shellium.toml'
     [IO.File]::WriteAllLines($cfg,[string[]]@('schema_version=1',"theme='obsidian'"))
+    & $binary --config $cfg visual set --style minimal --animation false --routing false | Out-Null
+    Assert-True ($LASTEXITCODE -eq 0) 'Visual settings write failed.'
     Import-Module (Join-Path $PSScriptRoot '..\integrations\powershell\Shellium.psd1') -DisableNameChecking
     Enable-Shellium -BinaryPath $binary -ConfigPath $cfg -Color Never
-    $before=Get-Command systeminfo -ErrorAction Stop
-    Enable-ShelliumPresentation -NoAnimation
-    Assert-True ((Get-Command systeminfo).CommandType -eq 'Function') 'Systeminfo hook missing.'
-    $version=shellium --version
-    Assert-True ($version -eq 'shellium 0.6.2') 'CLI shortcut failed.'
-    $bridge=Invoke-ShelliumCmd 'echo ShelliumBridge'
-    Assert-True ($bridge -eq 'ShelliumBridge') 'Explicit CMD bridge failed.'
-    Assert-True ((Get-Command ipconfig).CommandType -eq 'Function') 'Network hook missing.'
-    Assert-True ((Get-Command tasklist).CommandType -eq 'Function') 'Process hook missing.'
+    $before=$env:PATH
+    Enable-ShelliumPresentation
     $status=Get-ShelliumPresentationStatus
-    Assert-True ($status.Commands.Count -eq 4) 'Presentation status incorrect.'
-    Set-ShelliumPresentationStyle -Style mono -NoAnimation
-    Assert-True ((Get-ShelliumPresentationStatus).Style -eq 'mono') 'Style selection failed.'
+    Assert-True ($status.Active -and $status.Style -eq 'minimal' -and -not $status.Animation -and -not $status.Routing) 'Persisted visual settings not loaded.'
+    foreach ($name in @('systeminfo','ipconfig','tasklist')) {
+        Assert-True ((Get-Command $name).CommandType -eq 'Application') 'Native command was shadowed.'
+    }
+    $version=shellium --version
+    Assert-True ($version -eq 'shellium 0.6.3') 'CLI discovery failed.'
+    $bridge=Invoke-ShelliumCmd 'echo ShelliumBridge'
+    Assert-True ($bridge -eq 'ShelliumBridge') 'CMD bridge failed.'
+    Assert-True ((Resolve-ShelliumPresentationCommand 'systeminfo') -eq 'Show-ShelliumSystemInfo') 'Router mapping failed.'
+    Assert-True ((Resolve-ShelliumPresentationCommand 'dir') -eq 'Show-ShelliumDirectory') 'Directory mapping failed.'
+    foreach ($line in @('systeminfo.exe','tasklist /FO CSV','ipconfig | Out-String','dir > a.txt','systeminfo; dir','& systeminfo','git status')) {
+        Assert-True ((Resolve-ShelliumPresentationCommand $line) -ceq $line) "Router modified compound command: $line"
+    }
     $processes=@(Show-ShelliumProcesses -Top 3 -AsObject)
     Assert-True ($processes.Count -gt 0 -and $processes.Count -le 3) 'Process report failed.'
-    Assert-True ($processes[0].PSObject.Properties.Name -contains 'MemoryMiB') 'Structured report missing fields.'
     $native=@(tasklist /FO CSV /NH)
-    Assert-True ($native.Count -gt 0 -and $native[0].StartsWith('"')) 'Native arguments not forwarded.'
+    Assert-True ($native.Count -gt 0 -and $native[0].StartsWith('"')) 'Native CSV failed.'
+    [IO.Directory]::CreateDirectory((Join-Path $root 'nested'))|Out-Null
+    [IO.File]::WriteAllText((Join-Path $root 'nested\sample.txt'),'sample')
+    $tree=@(Show-ShelliumTree -Path $root -Depth 2 -Limit 100 -AsObject)
+    Assert-True (@($tree|Where-Object Name -eq 'sample.txt').Count -eq 1) 'Tree recursion failed.'
+    Assert-True (@(Show-ShelliumTree -Path $root -Limit 1 -AsObject).Count -eq 1) 'Tree limit failed.'
     Disable-ShelliumPresentation
-    $restored=Get-Command systeminfo
-    Assert-True ($restored.CommandType -eq $before.CommandType) "Systeminfo ownership restoration failed: $($restored.CommandType)"
-    Assert-True (-not (Get-Command shellium -CommandType Function -ErrorAction SilentlyContinue)) 'CLI shortcut not removed.'
-    Assert-True ((Get-Command ipconfig).CommandType -eq 'Application') 'Network hook not removed.'
-    Assert-True ((Get-Command tasklist).CommandType -eq 'Application') 'Process hook not removed.'
-    Enable-ShelliumPresentation -NoAnimation
-    Set-Item -LiteralPath 'Function:\global:systeminfo' -Value { 'external hook' } -ErrorAction Stop
-    Disable-ShelliumPresentation
-    Assert-True ((systeminfo) -eq 'external hook') 'External hook overwritten.'
-    Remove-Item -LiteralPath 'Function:\global:systeminfo' -ErrorAction Stop
+    Assert-True ($env:PATH -ceq $before) 'PATH restoration failed.'
+    Assert-True (-not (Get-ShelliumPresentationStatus).Active) 'Presentation remains active.'
     Disable-Shellium
     Write-Output 'Experience checks passed.'
 } finally {

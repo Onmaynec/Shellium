@@ -735,6 +735,68 @@ function Show-ShelliumProcesses {
     }
     Write-ShelliumPaint '  Полный список: tasklist.exe' DarkGray
 }
+
+# Animate only while an actual operation is pending. Use the host progress
+# channel; never emit cursor escapes or sleep just for visual effects.
+function Write-ShelliumActivity {
+    param([int]$Id,[string]$Activity,[int]$Frame,[double]$Seconds,[switch]$Completed)
+    if (-not $script:ProgressEnabled -or $script:PresentationStyle -eq 'mono' -or [Console]::IsOutputRedirected) { return }
+    if ($Completed) { Write-Progress -Id $Id -Activity $Activity -Completed; return }
+    $frames=@('|','/','-','\')
+    Write-Progress -Id $Id -Activity $Activity -Status ('{0}  {1:N1} s' -f $frames[$Frame%4],$Seconds)
+}
+function Show-ShelliumTree {
+    [CmdletBinding()]
+    param([string]$Path='.',[ValidateRange(0,8)][int]$Depth=2,[ValidateRange(1,2000)][int]$Limit=200,[switch]$Force,[switch]$AsObject)
+    $root=Get-Item -LiteralPath $Path -ErrorAction Stop
+    if (-not $root.PSIsContainer -or $root.PSProvider.Name -ne 'FileSystem') { throw 'Filesystem directory required.' }
+    if ($root.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Tree root cannot be a reparse point.' }
+    $state=@{Remaining=$Limit;Truncated=$false}
+    function Read-Tree($Directory,[int]$Level) {
+        if ($Level -gt $Depth) { return }
+        try {
+            Get-ChildItem -LiteralPath $Directory -Force:$Force -ErrorAction Stop | ForEach-Object {
+                if ($state.Remaining -le 0) { $state.Truncated=$true; return }
+                $state.Remaining--
+                $link=[bool]($_.Attributes -band [IO.FileAttributes]::ReparsePoint)
+                [pscustomobject]@{Name=$_.Name;Depth=$Level;Directory=$_.PSIsContainer;Link=$link;Length=$(if ($_.PSIsContainer) {$null} else {$_.Length})}
+                if ($_.PSIsContainer -and -not $link -and $Level -lt $Depth -and $state.Remaining -gt 0) { Read-Tree $_.FullName ($Level+1) }
+                elseif ($_.PSIsContainer -and -not $link -and $Level -lt $Depth -and $state.Remaining -le 0) { $state.Truncated=$true }
+            }
+        } catch { Write-Warning 'A directory could not be enumerated.' }
+    }
+    $items=@(Read-Tree $root.FullName 0)
+    if ($AsObject) { return $items }
+    Write-ShelliumTitle ('ДЕРЕВО / '+(ConvertTo-ShelliumSafeText $root.Name $false))
+    foreach ($item in $items) {
+        $kind=if ($item.Link) {'LINK'} elseif ($item.Directory) {'DIR '} else {'FILE'}
+        $color=if ($item.Link) {'Yellow'} elseif ($item.Directory) {'Cyan'} else {'White'}
+        Write-ShelliumPaint ('  '+('  '*$item.Depth)+$kind+'  '+(ConvertTo-ShelliumSafeText $item.Name $false)) $color
+    }
+    Write-ShelliumPaint ('  Показано: '+$items.Count) DarkGray
+    if ($state.Truncated) { Write-ShelliumPaint '  Достигнут предел элементов.' Yellow }
+}
+function Invoke-ShelliumBuild {
+    [CmdletBinding()]
+    param([switch]$Release)
+    # A fixed Cargo build, explicitly requested. Native stdout/stderr stream
+    # directly to the host; no shell evaluation, no output buffering.
+    $cargo=Get-Command cargo.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1
+    $location=Get-Location
+    if ($location.Provider.Name -ne 'FileSystem') { throw 'Filesystem project required.' }
+    $argsForCargo=@('build')
+    if ($Release) { $argsForCargo+='--release' }
+    Write-ShelliumTitle ('CARGO / '+($argsForCargo -join ' '))
+    $watch=[Diagnostics.Stopwatch]::StartNew()
+    try {
+        & $cargo.Source @argsForCargo
+        $code=$LASTEXITCODE
+    } finally { $watch.Stop() }
+    if ($code -eq 0) { Write-ShelliumPaint ('  OK / {0:N2} s' -f $watch.Elapsed.TotalSeconds) Green }
+    else { Write-ShelliumPaint ('  ERROR / exit {0} / {1:N2} s' -f $code,$watch.Elapsed.TotalSeconds) Red }
+    $global:LASTEXITCODE=$code
+}
+
 function Show-ShelliumPing {
     [CmdletBinding()]
     param([Parameter(Mandatory)][ValidatePattern('^[a-zA-Z0-9][a-zA-Z0-9.:%_-]{0,252}$')][string]$ComputerName,
@@ -746,7 +808,20 @@ function Show-ShelliumPing {
         for ($i=1;$i -le $Count;$i++) {
             if (-not $AsObject) { Write-ShelliumProgress 453 'Shellium | Ping' "$i / $Count" ([int](100*($i-1)/$Count)) }
             try {
-                $reply=$client.Send($ComputerName,1500)
+                $task=$client.SendPingAsync($ComputerName,1500)
+                $watch=[Diagnostics.Stopwatch]::StartNew()
+                $frame=0
+                try {
+                    while (-not $task.IsCompleted) {
+                        if (-not $AsObject) { Write-ShelliumActivity 454 "Shellium | Ping $i / $Count" $frame $watch.Elapsed.TotalSeconds }
+                        $frame++
+                        $null=$task.Wait(120)
+                    }
+                    $reply=$task.GetAwaiter().GetResult()
+                } finally {
+                    $watch.Stop()
+                    if (-not $AsObject) { Write-ShelliumActivity 454 'Shellium | Ping' 0 0 -Completed }
+                }
                 $ok=$reply.Status -eq [System.Net.NetworkInformation.IPStatus]::Success
                 $item=[pscustomobject]@{ Sequence=$i; Success=$ok; Status=$reply.Status.ToString(); Milliseconds=$(if ($ok) {$reply.RoundtripTime} else {$null}) }
             } catch { $item=[pscustomobject]@{ Sequence=$i; Success=$false; Status='Error'; Milliseconds=$null } }
@@ -827,7 +902,7 @@ function Enable-ShelliumRouting {
             $command=Get-Command $name -ErrorAction SilentlyContinue | Select-Object -First 1
             $safe=($command.CommandType -eq 'Application' -and $command.Name -ieq ($name+'.exe')) -or
                   ($name -ieq 'dir' -and $command.CommandType -eq 'Alias' -and $command.Definition -eq 'Get-ChildItem')
-            if ($safe) { [Microsoft.PowerShell.PSConsoleReadLine]::Replace(0,$line.Length,$replacement) }
+            if ($safe) { [Microsoft.PowerShell.PSConsoleReadLine]::Replace(0,$line.Length,('Shellium\'+$replacement)) }
         }
         [Microsoft.PowerShell.PSConsoleReadLine]::AcceptLine($key,$arg)
     }
@@ -882,4 +957,4 @@ function Disable-ShelliumPresentation {
     $script:PresentationActive=$false
 }
 $ExecutionContext.SessionState.Module.OnRemove = { try { Disable-ShelliumPresentation } finally { try { Disable-ShelliumKeys } finally { try { Disable-ShelliumFavoriteKey } finally { try { Disable-ShelliumSmart } finally { Disable-Shellium } } } } }
-Export-ModuleMember -Function Enable-Shellium, Disable-Shellium, Get-ShelliumSession, Update-ShelliumContext, Jump-Shellium, Save-ShelliumBookmark, Get-ShelliumFavorite, Invoke-ShelliumAlias, Enable-ShelliumSmart, Disable-ShelliumSmart, Get-ShelliumSmartStatus, Get-ShelliumHistoryStats, Measure-ShelliumPrompt, Enable-ShelliumContextProfile, Disable-ShelliumContextProfile, Get-ShelliumBookmark, Insert-ShelliumFavorite, Enable-ShelliumFavoriteKey, Disable-ShelliumFavoriteKey, Enable-ShelliumKeys, Disable-ShelliumKeys, Get-ShelliumKeys, Show-ShelliumSystemInfo, Show-ShelliumDirectory, Invoke-ShelliumCmd, Open-ShelliumStudio, Enable-ShelliumPresentation, Disable-ShelliumPresentation, Set-ShelliumPresentationStyle, Get-ShelliumPresentationStatus, Show-ShelliumNetwork, Show-ShelliumProcesses, Show-ShelliumPing, Show-ShelliumGitStatus, Resolve-ShelliumPresentationCommand
+Export-ModuleMember -Function Enable-Shellium, Disable-Shellium, Get-ShelliumSession, Update-ShelliumContext, Jump-Shellium, Save-ShelliumBookmark, Get-ShelliumFavorite, Invoke-ShelliumAlias, Enable-ShelliumSmart, Disable-ShelliumSmart, Get-ShelliumSmartStatus, Get-ShelliumHistoryStats, Measure-ShelliumPrompt, Enable-ShelliumContextProfile, Disable-ShelliumContextProfile, Get-ShelliumBookmark, Insert-ShelliumFavorite, Enable-ShelliumFavoriteKey, Disable-ShelliumFavoriteKey, Enable-ShelliumKeys, Disable-ShelliumKeys, Get-ShelliumKeys, Show-ShelliumSystemInfo, Show-ShelliumDirectory, Invoke-ShelliumCmd, Open-ShelliumStudio, Enable-ShelliumPresentation, Disable-ShelliumPresentation, Set-ShelliumPresentationStyle, Get-ShelliumPresentationStatus, Show-ShelliumNetwork, Show-ShelliumProcesses, Show-ShelliumPing, Show-ShelliumGitStatus, Resolve-ShelliumPresentationCommand, Show-ShelliumTree, Invoke-ShelliumBuild

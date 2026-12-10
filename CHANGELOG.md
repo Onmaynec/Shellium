@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.6.3 — Visual Experience & Animation Engine
+
+- Persistent visual preferences and Studio section 9.
+- Replace global command wrappers with exact standalone PSReadLine routing, preserving native commands for scripts.
+- Real ICMP waiting animation, bounded file tree and explicit Cargo build summary.
+- Session-only CLI discovery and native argument handling; regression tests for settings and command safety.
+
 ## v0.6.2 — Advanced Presentation Engine
 
 - Structured network and process reports, explicit ICMP and Git reports.
