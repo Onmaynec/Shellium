@@ -17,7 +17,14 @@ try {
     $bridge=Invoke-ShelliumCmd 'echo ShelliumBridge'
     Assert-True ($bridge -eq 'ShelliumBridge') 'Explicit CMD bridge failed.'
     Disable-ShelliumPresentation
-    Assert-True ((Get-Command systeminfo).CommandType -eq $before.CommandType) 'Systeminfo ownership restoration failed.'
+    $restored=Get-Command systeminfo
+    Assert-True ($restored.CommandType -eq $before.CommandType) "Systeminfo ownership restoration failed: $($restored.CommandType)"
+    Assert-True (-not (Get-Command shellium -CommandType Function -ErrorAction SilentlyContinue)) 'CLI shortcut not removed.'
+    Enable-ShelliumPresentation -NoAnimation
+    Set-Item -LiteralPath 'Function:\global:systeminfo' -Value { 'external hook' } -ErrorAction Stop
+    Disable-ShelliumPresentation
+    Assert-True ((systeminfo) -eq 'external hook') 'External hook overwritten.'
+    Remove-Item -LiteralPath 'Function:\global:systeminfo' -ErrorAction Stop
     Disable-Shellium
     Write-Output 'Experience checks passed.'
 } finally {

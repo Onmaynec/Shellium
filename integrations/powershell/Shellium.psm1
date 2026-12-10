@@ -659,9 +659,10 @@ function Enable-ShelliumPresentation {
             $cliArgs+=@($args)
             & $script:Session.Binary @cliArgs
         }
-        $cliHook=$script:Module.NewBoundScriptBlock($cliBody)
-        Set-Item -LiteralPath 'Function:global:shellium' -Value $cliHook -ErrorAction Stop
-        $script:CliHook=$cliHook.ToString()
+        $marker='# Shellium CLI '+[guid]::NewGuid().ToString('N')
+        $cliHook=$script:Module.NewBoundScriptBlock([scriptblock]::Create($marker+[Environment]::NewLine+$cliBody.ToString()))
+        Set-Item -LiteralPath 'Function:\global:shellium' -Value $cliHook -ErrorAction Stop
+        $script:CliHook=$marker
     }
     if ($null -ne $script:SystemInfoHook) { return }
     $conflict=Get-Command systeminfo -CommandType Alias,Function,Cmdlet -ErrorAction SilentlyContinue
@@ -674,24 +675,25 @@ function Enable-ShelliumPresentation {
         try { Show-ShelliumSystemInfo -ErrorAction Stop }
         catch { Write-Warning 'Shellium summary unavailable; use systeminfo.exe for the original report.'; throw }
     }
-    $hook=$script:Module.NewBoundScriptBlock($body)
-    Set-Item -LiteralPath 'Function:global:systeminfo' -Value $hook -ErrorAction Stop
-    $script:SystemInfoHook=$hook.ToString()
+    $marker='# Shellium systeminfo '+[guid]::NewGuid().ToString('N')
+    $hook=$script:Module.NewBoundScriptBlock([scriptblock]::Create($marker+[Environment]::NewLine+$body.ToString()))
+    Set-Item -LiteralPath 'Function:\global:systeminfo' -Value $hook -ErrorAction Stop
+    $script:SystemInfoHook=$marker
 }
 function Disable-ShelliumPresentation {
     [CmdletBinding()]
     param()
     if ($null -ne $script:CliHook) {
-        $cli=Get-Command shellium -CommandType Function -ErrorAction SilentlyContinue | Select-Object -First 1
-        if ($null -ne $cli -and $cli.ScriptBlock.ToString() -ceq $script:CliHook) {
-            Remove-Item -LiteralPath 'Function:global:shellium' -ErrorAction Stop
+        $cli=Get-Item -LiteralPath 'Function:\global:shellium' -ErrorAction SilentlyContinue
+        if ($null -ne $cli -and $cli.ScriptBlock.ToString().Contains($script:CliHook)) {
+            Remove-Item -LiteralPath 'Function:\global:shellium' -ErrorAction Stop
         }
         $script:CliHook=$null
     }
     if ($null -eq $script:SystemInfoHook) { return }
-    $current=Get-Command systeminfo -CommandType Function -ErrorAction SilentlyContinue | Select-Object -First 1
-    if ($null -ne $current -and $current.ScriptBlock.ToString() -ceq $script:SystemInfoHook) {
-        Remove-Item -LiteralPath 'Function:global:systeminfo' -ErrorAction Stop
+    $current=Get-Item -LiteralPath 'Function:\global:systeminfo' -ErrorAction SilentlyContinue
+    if ($null -ne $current -and $current.ScriptBlock.ToString().Contains($script:SystemInfoHook)) {
+        Remove-Item -LiteralPath 'Function:\global:systeminfo' -ErrorAction Stop
     }
     $script:SystemInfoHook=$null
 }

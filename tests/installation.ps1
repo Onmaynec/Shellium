@@ -15,6 +15,12 @@ try {
     Assert-True ($before -ne $after) 'Profile not modified.'
     & $installer -Action Install -Shell PowerShell -SandboxRoot $root
     Assert-True ((Get-FileHash $profilePath).Hash -eq $after) 'Repeated install changed profile.'
+    $generated = [IO.File]::ReadAllText($profilePath)
+    $tokens=$null; $errors=$null
+    $null=[System.Management.Automation.Language.Parser]::ParseInput($generated,[ref]$tokens,[ref]$errors)
+    Assert-True ($errors.Count -eq 0) 'Generated profile syntax invalid.'
+    Assert-True ($generated.Contains('startup welcome')) 'Welcome hook missing.'
+    Assert-True ($generated.Contains('Enable-ShelliumPresentation')) 'Presentation hook missing.'
     $installedBytes = [IO.File]::ReadAllBytes($profilePath)
     Add-Content -LiteralPath $profilePath -Value '# External modification'
     $conflictHash = (Get-FileHash $profilePath).Hash
