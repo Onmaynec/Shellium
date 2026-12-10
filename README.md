@@ -152,9 +152,9 @@ The CLI supports bookmark, favorite and alias catalogs. Optional PSReadLine pred
 
 Run `shellium studio` for the numbered interactive configuration hub. Edit prompt themes, RGB palettes, segments, terminal appearance and startup banners; manage profiles and productivity entries, import/export and inspect diagnostics. Explicit confirmation before writes. See [Studio guide](docs/STUDIO.md).
 
-## Experience 0.6.1
+## Presentation Engine 0.6.2
 
-Russian Studio, managed interactive startup, formatted system information, configurable PSReadLine keys and explicit cross-shell bridge. See [Experience guide (RU)](docs/EXPERIENCE.md).
+Russian Studio, managed interactive startup, formatted system information, configurable PSReadLine keys and explicit cross-shell bridge. See [Experience guide (RU)](docs/EXPERIENCE.md) and [Presentation Engine](docs/PRESENTATION.md).
 
 ## Configuration
 

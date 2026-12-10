@@ -530,9 +530,26 @@ function Enable-ShelliumKeys {
             Write-Warning "Shellium preserved custom key $($plan.Chord)."; continue
         }
         $before = if ($old.Count) { [string]$old[0].Function } else { $null }
-        if ($before -eq $plan.Target) { continue }
-        PSReadLine\Set-PSReadLineKeyHandler -Chord $plan.Chord -Function $plan.Target -ErrorAction Stop
-        $script:ExperienceKeys += @{Chord=$plan.Chord;Before=$before;Applied=$plan.Target;Mode=$mode}
+        if ($before -eq $plan.Target -and $plan.Chord -ne 'Tab') { continue }
+        $applied=$plan.Target
+        if ($plan.Chord -eq 'Tab') {
+            $applied='ShelliumTab_'+[guid]::NewGuid().ToString('N')
+            $handler={
+                param($key,$arg)
+                $line=''; $cursor=0
+                [Microsoft.PowerShell.PSConsoleReadLine]::GetBufferState([ref]$line,[ref]$cursor)
+                [Microsoft.PowerShell.PSConsoleReadLine]::AcceptSuggestion($key,$arg)
+                $after=''; $afterCursor=0
+                [Microsoft.PowerShell.PSConsoleReadLine]::GetBufferState([ref]$after,[ref]$afterCursor)
+                if ($line -ceq $after -and $cursor -eq $afterCursor) {
+                    [Microsoft.PowerShell.PSConsoleReadLine]::TabCompleteNext($key,$arg)
+                }
+            }
+            PSReadLine\Set-PSReadLineKeyHandler -Chord Tab -ScriptBlock $handler -BriefDescription $applied -Description 'Accept prediction or complete normally' -ErrorAction Stop
+        } else {
+            PSReadLine\Set-PSReadLineKeyHandler -Chord $plan.Chord -Function $plan.Target -ErrorAction Stop
+        }
+        $script:ExperienceKeys += @{Chord=$plan.Chord;Before=$before;Applied=$applied;Mode=$mode}
     }
 }
 function Disable-ShelliumKeys {
@@ -570,7 +587,7 @@ function Show-ShelliumSystemInfo {
     [CmdletBinding()]
     param([switch]$NoAnimation,[switch]$AsObject)
     $oldProgress=$ProgressPreference
-    $animate=(-not $NoAnimation -and -not $AsObject -and $script:ProgressEnabled -and -not [Console]::IsOutputRedirected)
+    $animate=(-not $NoAnimation -and -not $AsObject -and $script:ProgressEnabled -and $script:PresentationStyle -ne 'mono' -and -not [Console]::IsOutputRedirected)
     if (-not $animate) { $ProgressPreference='SilentlyContinue' }
     try {
         Write-Progress -Id 451 -Activity 'Shellium | Системная информация' -Status 'Операционная система' -PercentComplete 10
@@ -777,7 +794,8 @@ function New-ShelliumCommandModule {
     param([string]$Name,[scriptblock]$Handler)
     # A separate imported module owns each command; removing that module uses
     # PowerShell's supported export lifecycle rather than scoped provider deletion.
-    $module=New-Module -Name ('ShelliumCommand_'+$Name+'_'+[guid]::NewGuid().ToString('N')) -ArgumentList $Handler,$Name -ScriptBlock {
+    $boundHandler=$script:Module.NewBoundScriptBlock($Handler)
+    $module=New-Module -Name ('ShelliumCommand_'+$Name+'_'+[guid]::NewGuid().ToString('N')) -ArgumentList $boundHandler,$Name -ScriptBlock {
         param($Handler,$Name)
         $script:Handler=$Handler
         function systeminfo { & $script:Handler $MyInvocation @args }
@@ -842,7 +860,7 @@ function Disable-ShelliumPresentation {
         $current=Get-Command $name -CommandType Function -ErrorAction SilentlyContinue | Select-Object -First 1
         # Never delete a user replacement. If the module still owns the
         # command but its definition changed, leave it alone and report it.
-        if ($null -ne $current -and $current.ModuleName -eq $module.Name -and $current.Definition -cne $script:PresentationDefinitions[$name]) {
+        if ($null -ne $current -and ($current.ModuleName -ne $module.Name -or $current.Definition -cne $script:PresentationDefinitions[$name])) {
             Write-Warning "Command $name changed externally; preserved."
             continue
         }

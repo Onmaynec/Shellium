@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.6.2 — Advanced Presentation Engine
+
+- Structured network and process reports, explicit ICMP and Git reports.
+- Three session presentation styles, reusable headers, gauges and progress stages.
+- Scoped command wrappers for interactive systeminfo, ipconfig and tasklist; native argument forwarding.
+- Dynamic module ownership for wrapper activation/deactivation; expanded acceptance tests.
+- PSReadLine Tab prediction acceptance with ordinary completion fallback.
+- Existing user commands and native executables remain available.
+
 ## v0.6.1 — Experience & Usability
 
 - Russian Studio, guided numbered palettes and preset selection, named and bare HEX colors.
