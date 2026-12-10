@@ -300,6 +300,17 @@ pub fn run<R:BufRead,W:Write>(input:R,output:W,config:Option<&Path>,color:bool)-
         if let Err(e)=result{ui.say(&format!("Studio: {}",themes::sanitize(&e,false)))?;}
     }
 }
+pub fn section(config:Option<&Path>,color:bool,number:usize)->Result<(),String>{
+    let mut ui=Ui{input:io::stdin().lock(),output:io::stdout().lock(),color};
+    let store=Store::new(config);
+    let result=match number{
+        2=>ui.appearance(),3=>ui.startup(config),4=>ui.profiles(&store),5=>ui.productivity(config),
+        6=>ui.transfer(&store),7=>ui.diagnostics(config,&store),8=>ui.setup(config,&store),_=>Ok(()),
+    };
+    if let Err(e)=result{ui.say(&format!("Ошибка: {}",themes::sanitize(&e,false)))?;}
+    let _=ui.ask("Enter — вернуться в Studio")?;
+    Ok(())
+}
 pub fn interactive(config:Option<&Path>,color:bool)->Result<(),String>{
     run(io::stdin().lock(),io::stdout().lock(),config,color)
 }

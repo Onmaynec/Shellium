@@ -14,9 +14,12 @@ pub struct Visual {
     pub style:Style,
     pub animation:bool,
     pub routing:bool,
+    #[serde(default = "default_keys")]
+    pub keys:bool,
 }
+fn default_keys()->bool{true}
 impl Default for Visual {
-    fn default()->Self{Self{schema_version:1,style:Style::Modern,animation:true,routing:true}}
+    fn default()->Self{Self{schema_version:1,style:Style::Modern,animation:true,routing:true,keys:true}}
 }
 fn path(config_path:Option<&Path>)->Result<PathBuf,String>{
     let p=config_path.map(Path::to_path_buf).or_else(config::default_path).ok_or("no configuration root")?;

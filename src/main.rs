@@ -31,7 +31,7 @@ struct Cli {
 #[derive(Subcommand)]
 enum Command {
     /// Open the interactive terminal configuration studio.
-    Studio { #[arg(long, value_enum, default_value = "auto")] color: Color },
+    Studio { #[arg(long, value_enum, default_value = "auto")] color: Color, #[arg(long)] classic: bool },
     /// Manage persistent presentation preferences.
     Visual { #[command(subcommand)] command: VisualCommand },
     /// Manage directory bookmarks (local data only).
@@ -82,6 +82,7 @@ enum VisualCommand {
         #[arg(long,value_enum)] style: Option<shellium::visual::Style>,
         #[arg(long)] animation: Option<bool>,
         #[arg(long)] routing: Option<bool>,
+        #[arg(long)] keys: Option<bool>,
     },
     Reset,
 }
@@ -284,16 +285,17 @@ fn run(cli: Cli) -> Result<(String, bool), String> {
     let path = cli.config.as_deref();
     let profile = cli.profile.as_deref();
     match cli.command {
-        Command::Studio { color } => { shellium::studio::interactive(path,color_enabled(color))?; Ok((String::new(),true)) }
+        Command::Studio { color, classic } => { if classic { shellium::studio::interactive(path,color_enabled(color))?; } else { shellium::tui::interactive(path,color_enabled(color))?; } Ok((String::new(),true)) }
         Command::Visual { command } => {
             use shellium::visual::Visual;
             let result=match command {
                 VisualCommand::Show=>Visual::load(path)?,
-                VisualCommand::Set {style,animation,routing}=>{
+                VisualCommand::Set {style,animation,routing,keys}=>{
                     let mut v=Visual::load(path)?;
                     if let Some(s)=style{v.style=s;}
                     if let Some(a)=animation{v.animation=a;}
                     if let Some(r)=routing{v.routing=r;}
+                    if let Some(k)=keys{v.keys=k;}
                     v.save(path)?;
                     v
                 },
