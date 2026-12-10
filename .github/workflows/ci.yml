@@ -48,7 +48,7 @@ jobs:
             target/release/shellium.exe
             README.md
             CHANGELOG.md
-            examples/shellium.toml
+            examples/
             integrations/powershell/
             integrations/cmd/
             installer/

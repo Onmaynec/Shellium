@@ -1,6 +1,6 @@
 # Shellium — roadmap
 
-Milestones alpha.1 through alpha.4 have source implementations; alpha.4 acceptance depends on CI and manual Windows checks. Later versions are planned. Release only after their acceptance gates pass; versions may change.
+Milestones alpha.1 through alpha.4 passed CI; v0.2.0 has a source implementation pending acceptance. Later versions are planned. Release only after their acceptance gates pass; versions may change.
 
 | Version | Milestone | Acceptance gate |
 |---|---|---|
@@ -8,7 +8,7 @@ Milestones alpha.1 through alpha.4 have source implementations; alpha.4 acceptan
 | v0.1.0-alpha.2 | PowerShell Session | Opt-in session prompt, fallback and restore, PS 5.1/7 checks |
 | v0.1.0-alpha.3 | CMD Session | Native PROMPT baseline, capability detection, ASCII fallback, CMD smoke tests |
 | v0.1.0-alpha.4 | Safe Installation | Explicit per-user install/uninstall, backup and conflict handling, idempotence |
-| v0.2.0 | Theme Engine | Custom themes, segments, palettes, profiles, validation |
+| v0.2.0 | Theme Engine | Custom themes, segments, palettes, profiles, validation, catalog management |
 | v0.3.0 | Terminal Appearance | User-owned Windows Terminal fragments, font/color/background settings, rollback |
 | v0.4.0 | Developer Context | Git, language/runtime info, cached providers and measured latency |
 | v0.5.0 | Smart Shell | Optional PSReadLine/Clink adapters, history and completion without collecting secrets |

@@ -4,7 +4,7 @@
 
 Windows shell customization framework for CMD, Windows PowerShell and PowerShell 7.
 
-**Current milestone: v0.1.0-alpha.4 — Safe Installation.** This is a developer preview, not a shell installer.
+**Current milestone: v0.2.0 — Theme Engine.** This is a developer preview, not a shell installer.
 
 ## Build
 
@@ -30,7 +30,7 @@ shellium config validate --file examples/shellium.toml
 shellium --config examples/shellium.toml theme preview
 ```
 
-The five built-in themes are Obsidian, Arctic, Cyberpunk, Matrix and Minimal. Preview uses sample user, directory and branch data. Automatic color is disabled for redirected output, NO_COLOR, dumb terminals and unrecognized Windows hosts. Explicit --color always emits ANSI even when redirected.
+Twelve built-in themes are available, including seven new RGB palettes. Preview uses sample user, directory and branch data. Automatic color is disabled for redirected output, NO_COLOR, dumb terminals and unrecognized Windows hosts. Explicit --color always emits ANSI even when redirected.
 
 ## PowerShell session
 
@@ -77,6 +77,22 @@ From a PowerShell console, after building:
 ```
 
 Run the PowerShell installation separately in each desired edition. CMD is launched from the Shellium CMD Start menu shortcut, not global AutoRun. See [installation documentation](docs/INSTALLATION.md) for limitations and recovery.
+
+## Theme Engine 0.2
+
+```powershell
+shellium theme list
+shellium theme show ocean
+shellium theme preview ocean --color always
+shellium theme validate examples/developer.theme.toml
+shellium theme import examples/developer.theme.toml
+shellium theme apply developer
+shellium profile create work --theme developer --ascii
+shellium profile switch work
+shellium theme reset
+```
+
+Use the built executable path if it is not on PATH. Apply/switch persists a separate active selection; re-enable or reopen the shell to see changes. Custom themes and profiles are local TOML data, never scripts. See [Theme Engine](docs/THEMES.md) for the schema and shell limitations. Existing alpha installations must be uninstalled and installed again to update the managed binary and module.
 
 ## Configuration
 

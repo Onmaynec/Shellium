@@ -13,7 +13,7 @@ fn version_and_themes() {
     assert!(String::from_utf8_lossy(&version.stdout).contains(env!("CARGO_PKG_VERSION")));
     let themes = cli().args(["theme", "list"]).output().unwrap();
     assert!(themes.status.success());
-    assert_eq!(String::from_utf8_lossy(&themes.stdout).lines().count(), 5);
+    assert_eq!(String::from_utf8_lossy(&themes.stdout).lines().count(), 12);
 }
 
 #[test]
@@ -78,4 +78,32 @@ fn cmd_plan_rejects_unsafe_state() {
         .output().unwrap();
     assert!(!output.status.success());
     assert!(output.stdout.is_empty());
+}
+
+#[test]
+fn custom_catalog_and_profile_roundtrip() {
+    let dir = std::env::temp_dir().join(format!("shellium-catalog-{}", std::process::id()));
+    fs::create_dir_all(&dir).unwrap();
+    let config = dir.join("shellium.toml");
+    fs::write(&config, "schema_version = 1\ntheme = 'obsidian'\n").unwrap();
+    let source = dir.join("import.toml");
+    fs::write(&source, include_str!("../examples/developer.theme.toml")).unwrap();
+    let run = |args: &[&str]| cli().arg("--config").arg(&config).args(args).output().unwrap();
+    let import = cli().arg("--config").arg(&config).args(["theme", "import"]).arg(&source).output().unwrap();
+    assert!(import.status.success(), "{:?}", import);
+    let duplicate = cli().arg("--config").arg(&config).args(["theme", "import"]).arg(&source).output().unwrap();
+    assert!(!duplicate.status.success());
+    assert!(run(&["profile", "create", "work", "--theme", "developer", "--ascii"]).status.success());
+    assert!(run(&["profile", "switch", "work"]).status.success());
+    let resolved = run(&["theme", "resolve"]);
+    assert!(resolved.status.success());
+    let value: serde_json::Value = serde_json::from_slice(&resolved.stdout).unwrap();
+    assert_eq!(value["theme"], "developer");
+    assert_eq!(value["ascii"], true);
+    assert_eq!(value["layout"], "single_line");
+    assert!(run(&["theme", "apply", "ocean"]).status.success());
+    assert!(run(&["theme", "reset"]).status.success());
+    assert!(!dir.join("active.toml").exists());
+    assert_eq!(fs::read_to_string(&config).unwrap(), "schema_version = 1\ntheme = 'obsidian'\n");
+    fs::remove_dir_all(dir).unwrap();
 }

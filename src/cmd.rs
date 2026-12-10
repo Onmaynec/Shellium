@@ -70,6 +70,16 @@ pub fn enable(
     theme: Theme,
     color: bool,
 ) -> Result<Plan, String> {
+    enable_with(current, original, applied, native_prompt(theme, color))
+}
+
+pub fn enable_with(
+    current: Option<&str>,
+    original: Option<&str>,
+    applied: Option<&str>,
+    next: String,
+) -> Result<Plan, String> {
+    if !safe(&next) { return Err("generated CMD prompt is not safe or exceeds 512 bytes".into()); }
     let saved = match check_state(current, original, applied)? {
         Some(value) => value,
         None => match current {
@@ -80,7 +90,7 @@ pub fn enable(
     };
     Ok(Plan {
         original: saved.into(),
-        applied: native_prompt(theme, color),
+        applied: next,
     })
 }
 

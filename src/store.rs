@@ -111,6 +111,49 @@ impl Store {
         names.sort();
         Ok(names)
     }
+    pub fn selection(&self) -> Result<Option<Profile>, String> {
+        let Some(root) = &self.root else { return Ok(None); };
+        let path = root.join("active.toml");
+        match fs::symlink_metadata(&path) {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+            Err(e) => return Err(format!("cannot inspect selection: {}", e.kind())),
+            Ok(_) => {}
+        }
+        let p: Profile = toml::from_str(&read_text(&path)?).map_err(|_| "invalid active selection")?;
+        p.validate()?;
+        self.theme(&p.theme)?;
+        Ok(Some(p))
+    }
+    pub fn select(&self, p: &Profile) -> Result<(), String> {
+        p.validate()?;
+        self.theme(&p.theme)?;
+        let root = self.root.as_ref().ok_or("no configuration root; specify --config PATH")?;
+        ensure_directory(root)?;
+        let dest = root.join("active.toml");
+        if let Ok(meta) = fs::symlink_metadata(&dest) {
+            if !meta.is_file() { return Err("active selection is not a regular file".into()); }
+        }
+        let contents = toml::to_string_pretty(p).map_err(|_| "cannot serialize selection")?;
+        let nonce = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)
+            .map_err(|_| "invalid system clock")?.as_nanos();
+        let temp = root.join(format!(".active-{}-{nonce}.tmp", std::process::id()));
+        write_new(&temp, &contents)?;
+        if let Err(e) = fs::rename(&temp, &dest) {
+            let _ = fs::remove_file(&temp);
+            return Err(format!("cannot replace active selection: {}", e.kind()));
+        }
+        Ok(())
+    }
+    pub fn reset_selection(&self) -> Result<(), String> {
+        let root = self.root.as_ref().ok_or("no configuration root; specify --config PATH")?;
+        let path = root.join("active.toml");
+        match fs::symlink_metadata(&path) {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+            Err(e) => Err(format!("cannot inspect selection: {}", e.kind())),
+            Ok(meta) if meta.is_file() => fs::remove_file(path).map_err(|e| format!("cannot reset selection: {}", e.kind())),
+            Ok(_) => Err("active selection is not a regular file".into()),
+        }
+    }
     pub fn profile(&self, name: &str) -> Result<Profile, String> {
         let p: Profile = toml::from_str(&read_text(&self.path("profiles", name)?)?)
             .map_err(|_| "invalid profile TOML")?;

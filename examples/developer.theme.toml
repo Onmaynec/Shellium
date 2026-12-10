@@ -1,0 +1,12 @@
+schema_version = 1
+name = "developer"
+layout = "single_line"
+separator = " / "
+marker = "❯"
+ascii_marker = ">"
+segments = ["user", "host", "directory", "time"]
+
+[palette]
+user = "#8BE9FD"
+directory = "#BD93F9"
+accent = "#50FA7B"

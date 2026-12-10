@@ -41,7 +41,7 @@ impl Theme {
 #[serde(deny_unknown_fields)]
 pub struct Config {
     pub schema_version: u32,
-    pub theme: Theme,
+    pub theme: String,
     #[serde(default)]
     pub ascii: bool,
 }
@@ -50,7 +50,7 @@ impl Default for Config {
     fn default() -> Self {
         Self {
             schema_version: 1,
-            theme: Theme::Obsidian,
+            theme: "obsidian".into(),
             ascii: false,
         }
     }
@@ -67,6 +67,7 @@ impl Config {
         if config.schema_version != 1 {
             return Err("unsupported schema_version; expected 1".into());
         }
+        if !crate::themes::valid_name(&config.theme) { return Err("invalid theme identifier".into()); }
         Ok(config)
     }
 }
@@ -112,7 +113,7 @@ mod tests {
     #[test]
     fn valid_config() {
         let config = Config::parse("schema_version = 1\ntheme = 'matrix'").unwrap();
-        assert_eq!(config.theme, Theme::Matrix);
+        assert_eq!(config.theme, "matrix");
         assert!(!config.ascii);
     }
 
@@ -120,7 +121,7 @@ mod tests {
     fn invalid_configs() {
         for input in [
             "schema_version = 2\ntheme = 'matrix'",
-            "schema_version = 1\ntheme = 'unknown'",
+            "schema_version = 1\ntheme = '../unknown'",
             "schema_version = 1\ntheme = 'matrix'\ncommand = 'whoami'",
             "theme = 'arctic'",
             "schema_version = 1\ntheme = 'arctic'\nascii = 'true'",

@@ -1,8 +1,10 @@
 use clap::{Parser, Subcommand, ValueEnum};
 use serde::Serialize;
 use shellium::{
-    config::{self, Config, Theme},
-    render::{self, Context},
+    config::{self, Config},
+    render::Context,
+    store::{Profile, Store},
+    themes::{self, ThemeSpec},
 };
 use std::{
     env,
@@ -17,6 +19,9 @@ struct Cli {
     /// Use a specific configuration file instead of the default path.
     #[arg(long, global = true, value_name = "PATH")]
     config: Option<PathBuf>,
+    /// Select a named profile for read-only rendering/activation.
+    #[arg(long, global = true)]
+    profile: Option<String>,
     #[command(subcommand)]
     command: Command,
 }
@@ -38,7 +43,12 @@ enum Command {
         #[command(subcommand)]
         command: ConfigCommand,
     },
-    /// Discover and preview built-in themes.
+    /// Manage reusable personalization profiles.
+    Profile {
+        #[command(subcommand)]
+        command: ProfileCommand,
+    },
+    /// Discover and manage themes.
     Theme {
         #[command(subcommand)]
         command: ThemeCommand,
@@ -63,16 +73,20 @@ enum ConfigCommand {
 #[derive(Subcommand)]
 enum ThemeCommand {
     List,
+    Validate { file: PathBuf },
+    Import { file: PathBuf },
+    Export { name: String, file: PathBuf },
+    Apply { name: String, #[arg(long)] ascii: bool },
+    Reset,
+    Show { name: String },
     /// Resolve effective theme settings as JSON for shell adapters.
     Resolve {
-        #[arg(value_enum)]
-        name: Option<ThemeName>,
+        name: Option<String>,
         #[arg(long)]
         ascii: bool,
     },
     Preview {
-        #[arg(value_enum)]
-        name: Option<ThemeName>,
+        name: Option<String>,
         #[arg(long, value_enum, default_value = "auto")]
         color: Color,
         #[arg(long)]
@@ -80,25 +94,12 @@ enum ThemeCommand {
     },
 }
 
-#[derive(Clone, Copy, ValueEnum)]
-enum ThemeName {
-    Obsidian,
-    Arctic,
-    Cyberpunk,
-    Matrix,
-    Minimal,
-}
-
-impl From<ThemeName> for Theme {
-    fn from(value: ThemeName) -> Self {
-        match value {
-            ThemeName::Obsidian => Self::Obsidian,
-            ThemeName::Arctic => Self::Arctic,
-            ThemeName::Cyberpunk => Self::Cyberpunk,
-            ThemeName::Matrix => Self::Matrix,
-            ThemeName::Minimal => Self::Minimal,
-        }
-    }
+#[derive(Subcommand)]
+enum ProfileCommand {
+    List,
+    Create { name: String, #[arg(long)] theme: String, #[arg(long)] ascii: bool },
+    Show { name: String },
+    Switch { name: String },
 }
 
 #[derive(Clone, Copy, ValueEnum)]
@@ -122,14 +123,42 @@ fn color_enabled(color: Color) -> bool {
     }
 }
 
-fn config_for(path: Option<PathBuf>) -> Result<Config, String> {
+fn config_for(path: Option<&std::path::Path>) -> Result<Config, String> {
     match path {
-        Some(path) => config::load(&path, false),
+        Some(path) => config::load(path, false),
         None => match config::default_path() {
             Some(path) => config::load(&path, true),
             None => Ok(Config::default()),
         },
     }
+}
+
+fn effective(store: &Store, config_path: Option<&std::path::Path>, profile: Option<&str>, name: Option<&str>, ascii: bool) -> Result<(ThemeSpec, bool), String> {
+    let config = config_for(config_path)?;
+    let selection = match profile {
+        Some(name) => Some(store.profile(name)?),
+        None => store.selection()?,
+    };
+    let chosen = name.unwrap_or_else(|| selection.as_ref().map_or(config.theme.as_str(), |p| p.theme.as_str()));
+    let ascii = ascii || selection.as_ref().map_or(config.ascii, |p| p.ascii);
+    Ok((store.theme(chosen)?, ascii))
+}
+
+// Windows PowerShell 5.1 can decode native UTF-8 stdout as a legacy code page.
+// Emit JSON using ASCII-only escapes, including surrogate pairs.
+fn ascii_json(value: &serde_json::Value) -> String {
+    use std::fmt::Write as _;
+    let mut output = String::new();
+    for c in value.to_string().chars() {
+        if c.is_ascii() { output.push(c); }
+        else {
+            let mut units = [0u16; 2];
+            for unit in c.encode_utf16(&mut units) {
+                let _ = write!(output, "\\u{unit:04x}");
+            }
+        }
+    }
+    output
 }
 
 #[derive(Serialize)]
@@ -147,6 +176,9 @@ struct Diagnostic {
 }
 
 fn run(cli: Cli) -> Result<(String, bool), String> {
+    let store = Store::new(cli.config.as_deref());
+    let path = cli.config.as_deref();
+    let profile = cli.profile.as_deref();
     match cli.command {
         Command::Cmd { command } => {
             let read = |name: &str| -> Result<Option<String>, String> {
@@ -160,13 +192,9 @@ fn run(cli: Cli) -> Result<(String, bool), String> {
             let state = (current.as_deref(), original.as_deref(), applied.as_deref());
             match command {
                 CmdCommand::PlanEnable => {
-                    let config = config_for(cli.config)?;
-                    let theme = match read("SHELLIUM_CMD_THEME")? {
-                        None => config.theme,
-                        Some(name) => Theme::ALL.into_iter()
-                            .find(|theme| theme.name().eq_ignore_ascii_case(&name))
-                            .ok_or("unknown SHELLIUM_CMD_THEME")?,
-                    };
+                    let name = read("SHELLIUM_CMD_THEME")?.map(|name| name.to_ascii_lowercase());
+                    let env_profile = read("SHELLIUM_CMD_PROFILE")?;
+                    let (theme, _) = effective(&store, path, profile.or(env_profile.as_deref()), name.as_deref(), true)?;
                     let color = match read("SHELLIUM_CMD_COLOR")?.as_deref() {
                         None | Some("auto") => (shellium::console::enabled() || env::var_os("WT_SESSION").is_some())
                             && env::var_os("NO_COLOR").is_none()
@@ -175,7 +203,8 @@ fn run(cli: Cli) -> Result<(String, bool), String> {
                         Some("never") => false,
                         _ => return Err("SHELLIUM_CMD_COLOR must be auto, always or never".into()),
                     };
-                    let plan = shellium::cmd::enable(state.0, state.1, state.2, theme, color)?;
+                    let next = themes::cmd_prompt(&theme, color)?;
+                    let plan = shellium::cmd::enable_with(state.0, state.1, state.2, next)?;
                     Ok((plan.encode(), true))
                 }
                 CmdCommand::PlanDisable => {
@@ -196,7 +225,7 @@ fn run(cli: Cli) -> Result<(String, bool), String> {
             }
         }
         Command::Doctor { json } => {
-            let valid = config_for(cli.config).is_ok();
+            let valid = effective(&store, path, profile, None, false).is_ok();
             let report = Diagnostic {
                 schema_version: 1,
                 version: env!("CARGO_PKG_VERSION"),
@@ -227,43 +256,70 @@ fn run(cli: Cli) -> Result<(String, bool), String> {
             if file.is_some() && cli.config.is_some() {
                 return Err("use either --config or --file, not both".into());
             }
-            let config = config_for(file.or(cli.config))?;
-            Ok((
-                format!("Valid configuration (schema {}, theme {})", config.schema_version, config.theme.name()),
-                true,
-            ))
+            let selected = file.as_deref().or(path);
+            let config = config_for(selected)?;
+            let validation_store = Store::new(selected);
+            validation_store.theme(&config.theme)?;
+            Ok((format!("Valid configuration (schema {}, theme {})", config.schema_version, config.theme), true))
         }
-        Command::Theme {
-            command: ThemeCommand::List,
-        } => Ok((
-            Theme::ALL.map(Theme::name).join("\n"),
-            true,
-        )),
-        Command::Theme {
-            command: ThemeCommand::Resolve { name, ascii },
-        } => {
-            let config = config_for(cli.config)?;
-            let theme = name.map(Theme::from).unwrap_or(config.theme);
-            Ok((serde_json::json!({
-                "schema_version": 1,
-                "theme": theme.name(),
-                "ascii": ascii || config.ascii,
-            }).to_string(), true))
-        }
-        Command::Theme {
-            command: ThemeCommand::Preview { name, color, ascii },
-        } => {
-            let config = config_for(cli.config)?;
-            let theme = name.map(Theme::from).unwrap_or(config.theme);
-            let context = Context {
-                user: "developer",
-                directory: "C:/Projects/Shellium",
-                branch: Some("main"),
+        Command::Theme { command } => {
+            let output = match command {
+                ThemeCommand::List => store.list("themes")?.join("\n"),
+                ThemeCommand::Validate { file } => {
+                    let spec = ThemeSpec::parse(&shellium::store::read_text(&file)?)?;
+                    format!("Valid theme: {}", spec.name)
+                }
+                ThemeCommand::Import { file } => format!("Imported {}", store.import(&file)?),
+                ThemeCommand::Export { name, file } => {
+                    store.export(&name, &file)?;
+                    format!("Exported {name}")
+                }
+                ThemeCommand::Show { name } => toml::to_string_pretty(&store.theme(&name)?).map_err(|_| "cannot serialize theme")?,
+                ThemeCommand::Apply { name, ascii } => {
+                    store.select(&Profile { schema_version: 1, theme: name.clone(), ascii })?;
+                    format!("Selected {name}; re-enable Shellium or open a new shell")
+                }
+                ThemeCommand::Reset => {
+                    store.reset_selection()?;
+                    "Selection reset; re-enable Shellium to use configuration".into()
+                }
+                ThemeCommand::Resolve { name, ascii } => {
+                    let (spec, ascii) = effective(&store, path, profile, name.as_deref(), ascii)?;
+                    let codes = spec.codes()?;
+                    ascii_json(&serde_json::json!({
+                        "schema_version": 1,
+                        "theme": spec.name,
+                        "ascii": ascii,
+                        "layout": spec.layout,
+                        "segments": spec.segments,
+                        "separator": themes::sanitize(&spec.separator, ascii),
+                        "marker": if ascii { &spec.ascii_marker } else { &spec.marker },
+                        "codes": codes,
+                    }))
+                }
+                ThemeCommand::Preview { name, color, ascii } => {
+                    let (spec, ascii) = effective(&store, path, profile, name.as_deref(), ascii)?;
+                    let context = Context { user: "developer", directory: "C:/Projects/Shellium", branch: Some("main") };
+                    themes::preview(&spec, context, color_enabled(color), ascii)?
+                }
             };
-            Ok((
-                render::prompt(theme, context, color_enabled(color), ascii || config.ascii),
-                true,
-            ))
+            Ok((output, true))
+        }
+        Command::Profile { command } => {
+            let output = match command {
+                ProfileCommand::List => store.list("profiles")?.join("\n"),
+                ProfileCommand::Create { name, theme, ascii } => {
+                    store.create_profile(&name, &theme, ascii)?;
+                    format!("Created profile {name}")
+                }
+                ProfileCommand::Show { name } => toml::to_string_pretty(&store.profile(&name)?).map_err(|_| "cannot serialize profile")?,
+                ProfileCommand::Switch { name } => {
+                    let selected = store.profile(&name)?;
+                    store.select(&selected)?;
+                    format!("Selected profile {name}; re-enable Shellium or open a new shell")
+                }
+            };
+            Ok((output, true))
         }
     }
 }
