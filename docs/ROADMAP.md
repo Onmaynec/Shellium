@@ -1,6 +1,6 @@
 # Shellium — roadmap
 
-All versions are planned. Release only after their acceptance gates pass; versions may change.
+Milestones alpha.1 and alpha.2 have source implementations; alpha.2 acceptance depends on CI. Later versions are planned. Release only after their acceptance gates pass; versions may change.
 
 | Version | Milestone | Acceptance gate |
 |---|---|---|
@@ -20,11 +20,11 @@ All versions are planned. Release only after their acceptance gates pass; versio
 
 ## First milestone checklist
 
-- [ ] Rust project scaffold and CLI help/version.
-- [ ] Typed configuration and validation; no execution of config values.
-- [ ] Built-in plain and ANSI preview with safe text handling.
-- [ ] Read-only diagnostics with JSON output.
-- [ ] Tests and Windows CI.
-- [ ] Document limitations and local build instructions.
+- [x] Rust project scaffold and CLI help/version.
+- [x] Typed configuration and validation; no execution of config values.
+- [x] Built-in plain and ANSI preview with safe text handling.
+- [x] Read-only diagnostics with JSON output.
+- [x] Tests and Windows CI.
+- [x] Document limitations and local build instructions.
 
 No persistent profile edits, registry modifications, Clink installation, or production release in alpha.1.

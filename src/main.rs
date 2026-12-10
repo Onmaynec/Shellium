@@ -51,6 +51,13 @@ enum ConfigCommand {
 #[derive(Subcommand)]
 enum ThemeCommand {
     List,
+    /// Resolve effective theme settings as JSON for shell adapters.
+    Resolve {
+        #[arg(value_enum)]
+        name: Option<ThemeName>,
+        #[arg(long)]
+        ascii: bool,
+    },
     Preview {
         #[arg(value_enum)]
         name: Option<ThemeName>,
@@ -141,7 +148,7 @@ fn run(cli: Cli) -> Result<(String, bool), String> {
                 windows_terminal_hint: env::var_os("WT_SESSION").is_some(),
                 color_auto: color_enabled(Color::Auto),
                 config_status: if valid { "ok" } else { "invalid_or_unreadable" },
-                integration: "not_implemented",
+                integration: "powershell_session_available",
             };
             let output = if json {
                 serde_json::to_string_pretty(&report).map_err(|error| error.to_string())?
@@ -173,6 +180,17 @@ fn run(cli: Cli) -> Result<(String, bool), String> {
             Theme::ALL.map(Theme::name).join("\n"),
             true,
         )),
+        Command::Theme {
+            command: ThemeCommand::Resolve { name, ascii },
+        } => {
+            let config = config_for(cli.config)?;
+            let theme = name.map(Theme::from).unwrap_or(config.theme);
+            Ok((serde_json::json!({
+                "schema_version": 1,
+                "theme": theme.name(),
+                "ascii": ascii || config.ascii,
+            }).to_string(), true))
+        }
         Command::Theme {
             command: ThemeCommand::Preview { name, color, ascii },
         } => {

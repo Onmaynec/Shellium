@@ -10,7 +10,7 @@ fn cli() -> Command {
 fn version_and_themes() {
     let version = cli().arg("--version").output().unwrap();
     assert!(version.status.success());
-    assert!(String::from_utf8_lossy(&version.stdout).contains("0.1.0-alpha.1"));
+    assert!(String::from_utf8_lossy(&version.stdout).contains(env!("CARGO_PKG_VERSION")));
     let themes = cli().args(["theme", "list"]).output().unwrap();
     assert!(themes.status.success());
     assert_eq!(String::from_utf8_lossy(&themes.stdout).lines().count(), 5);
@@ -51,5 +51,18 @@ fn doctor_json() {
     assert!(output.status.success());
     let json: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
     assert_eq!(json["schema_version"], 1);
-    assert_eq!(json["integration"], "not_implemented");
+    assert_eq!(json["integration"], "powershell_session_available");
+}
+
+#[test]
+fn resolve_theme_for_adapter() {
+    let output = cli()
+        .args(["theme", "resolve", "cyberpunk", "--ascii"])
+        .output()
+        .unwrap();
+    assert!(output.status.success());
+    let value: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(value["schema_version"], 1);
+    assert_eq!(value["theme"], "cyberpunk");
+    assert_eq!(value["ascii"], true);
 }

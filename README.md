@@ -4,7 +4,7 @@
 
 Windows shell customization framework for CMD, Windows PowerShell and PowerShell 7.
 
-**Current milestone: v0.1.0-alpha.1 — Foundation.** This is a developer preview, not a shell installer.
+**Current milestone: v0.1.0-alpha.2 — PowerShell Session.** This is a developer preview, not a shell installer.
 
 ## Build
 
@@ -32,13 +32,29 @@ shellium --config examples/shellium.toml theme preview
 
 The five built-in themes are Obsidian, Arctic, Cyberpunk, Matrix and Minimal. Preview uses sample user, directory and branch data. Automatic color is disabled for redirected output, NO_COLOR, dumb terminals and unrecognized Windows hosts. Explicit --color always emits ANSI even when redirected.
 
+## PowerShell session
+
+From the repository root, after building:
+
+```powershell
+Import-Module .\integrations\powershell\Shellium.psd1
+Enable-Shellium -BinaryPath .\target\release\shellium.exe -Theme cyberpunk
+Get-ShelliumSession
+Enable-Shellium -BinaryPath .\target\release\shellium.exe -Theme matrix -Ascii
+Disable-Shellium
+```
+
+For a downloaded CI artifact, use the actual paths to the module and executable. If shellium.exe is on PATH, omit -BinaryPath. Omit -Theme to use TOML configuration; -ConfigPath selects a configuration file. Use -Color Never for classic hosts or -Color Always only on ANSI-capable hosts. Import alone changes nothing. Removing the module restores the previous prompt if Shellium still owns it.
+
+See [PowerShell integration](docs/POWERSHELL.md) for details.
+
 ## Configuration
 
 Optional default file: `%LOCALAPPDATA%\Shellium\shellium.toml`. Shellium does not create it automatically. See [example](examples/shellium.toml). Missing default configuration uses built-in defaults; invalid configuration fails visibly. An explicit file must exist. Diagnostics return JSON with exit status 1 for invalid/unreadable configuration.
 
 ## Scope and development
 
-Foundation is read-only: no profile edits, registry changes, background service, telemetry or command execution from themes. Windows x64 is the target; Linux CI checks portable core behavior. Native Windows shell hooks are planned for later milestones.
+Shellium changes the PowerShell prompt only when explicitly enabled in the current session. No profile edits, registry changes, background service, telemetry or command execution from themes. Windows x64 is the target; Linux CI checks portable core behavior. CMD integration is planned for alpha.3.
 
 See [architecture](docs/ARCHITECTURE.md), [roadmap](docs/ROADMAP.md) and [changelog](CHANGELOG.md). The proposed MIT license remains pending approval.
 
