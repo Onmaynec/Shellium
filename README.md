@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/shellium.svg" alt="Shellium" width="520"></p>
+<p align="center"><img src="assets/shellium.png" alt="Shellium" width="520"></p>
 
 # Shellium
 
