@@ -134,6 +134,7 @@ enum StartupCommand {
     Enable { #[arg(default_value = "developer")] name: String, #[arg(long)] file: Option<PathBuf> },
     Status,
     Render { #[arg(long, value_enum, default_value = "auto")] color: Color },
+    Welcome { #[arg(long, value_enum, default_value = "auto")] color: Color },
     Disable,
 }
 
@@ -401,6 +402,7 @@ fn run(cli: Cli) -> Result<(String, bool), String> {
                     let enabled = startup::load(path)?.is_some();
                     serde_json::json!({"enabled":enabled}).to_string()
                 }
+                StartupCommand::Welcome { color } => startup::welcome(path,color_enabled(color))?,
                 StartupCommand::Render { color } => match startup::load(path)? {
                     Some(spec) => spec.render(color_enabled(color))?,
                     None => String::new(),

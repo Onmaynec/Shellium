@@ -16,8 +16,8 @@ fn edit_preview_save_and_no_overwrite(){
     let cfg=root.join("shellium.toml");
     let script="1\nworkbench\n1\nmy-studio\n2\n999 0 0\n2\n20 30 40\n6\nuser,directory,project\n10\nyes\n0\n";
     let output=run(script,&cfg);
-    assert!(output.contains("Rejected:"));
-    assert!(output.contains("Saved."));
+    assert!(output.contains("Не принято:"));
+    assert!(output.contains("Сохранено."));
     let store=Store::new(Some(&cfg));
     let spec=store.theme("my-studio").unwrap();
     assert_eq!(spec.palette.user,"#141E28");

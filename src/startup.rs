@@ -105,3 +105,10 @@ mod tests {
         assert!(spec.validate().is_err());
     }
 }
+
+pub fn welcome(config_path: Option<&Path>,color:bool)->Result<String,String>{
+    let spec=load(config_path)?.unwrap_or_else(||preset("developer").expect("built-in startup"));
+    let banner=spec.render(color)?;
+    let heading=if color{"\x1b[38;2;45;212;191mSHELLIUM / Рабочее окружение\x1b[0m"}else{"SHELLIUM / Рабочее окружение"};
+    Ok(format!("{banner}\n\n{heading}\n----------------------------------------\n  shellium studio   - настройки и темы\n  systeminfo        - информация о системе (PowerShell)\n  shellium --help   - справка\n----------------------------------------"))
+}
