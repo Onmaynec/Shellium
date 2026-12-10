@@ -107,3 +107,30 @@ fn custom_catalog_and_profile_roundtrip() {
     assert_eq!(fs::read_to_string(&config).unwrap(), "schema_version = 1\ntheme = 'obsidian'\n");
     fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn theme_capabilities_and_template() {
+    let dir = std::env::temp_dir().join(format!("shellium-template-{}", std::process::id()));
+    fs::create_dir_all(&dir).unwrap();
+    let config = dir.join("shellium.toml");
+    fs::write(&config, "schema_version = 1\ntheme = 'obsidian'\n").unwrap();
+    let template = dir.join("template.toml");
+    let make = || cli().arg("--config").arg(&config).args(["theme", "new", "my-ocean"]).arg(&template).args(["--from", "ocean"]).output().unwrap();
+    assert!(make().status.success());
+    assert!(!make().status.success());
+    assert!(cli().arg("--config").arg(&config).args(["theme", "import"]).arg(&template).output().unwrap().status.success());
+    let output = cli().arg("--config").arg(&config).args(["theme", "capabilities", "my-ocean"]).output().unwrap();
+    let value: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(value["cmd"]["supported"], true);
+    let plan = cli().arg("--config").arg(&config).args(["cmd", "plan-enable"])
+        .env("PROMPT", "$P$G")
+        .env_remove("SHELLIUM_CMD_ORIGINAL").env_remove("SHELLIUM_CMD_APPLIED")
+        .env_remove("SHELLIUM_CMD_PROFILE")
+        .env("SHELLIUM_CMD_THEME", "my-ocean").env("SHELLIUM_CMD_COLOR", "always")
+        .output().unwrap();
+    assert!(plan.status.success());
+    let text = String::from_utf8(plan.stdout).unwrap();
+    assert!(text.starts_with("SHELLIUM3|$P$G|"));
+    assert!(text.contains("$E[38;2;"));
+    fs::remove_dir_all(dir).unwrap();
+}

@@ -79,6 +79,10 @@ enum ThemeCommand {
     Apply { name: String, #[arg(long)] ascii: bool },
     Reset,
     Show { name: String },
+    /// Create a new editable theme file from a built-in or custom template.
+    New { name: String, file: PathBuf, #[arg(long, default_value = "obsidian")] from: String },
+    /// Report shell-specific support without applying a theme.
+    Capabilities { name: String },
     /// Resolve effective theme settings as JSON for shell adapters.
     Resolve {
         name: Option<String>,
@@ -275,6 +279,35 @@ fn run(cli: Cli) -> Result<(String, bool), String> {
                     format!("Exported {name}")
                 }
                 ThemeCommand::Show { name } => toml::to_string_pretty(&store.theme(&name)?).map_err(|_| "cannot serialize theme")?,
+                ThemeCommand::New { name, file, from } => {
+                    if !themes::valid_name(&name) || themes::builtin(&name).is_some() {
+                        return Err("new theme needs a valid non-reserved name".into());
+                    }
+                    let mut spec = store.theme(&from)?;
+                    spec.name = name.clone();
+                    spec.validate()?;
+                    shellium::store::write_new(&file, &toml::to_string_pretty(&spec).map_err(|_| "cannot serialize theme")?)?;
+                    format!("Created {name}; edit and import the file")
+                }
+                ThemeCommand::Capabilities { name } => {
+                    use themes::Segment;
+                    let spec = store.theme(&name)?;
+                    let cmd = themes::cmd_prompt(&spec, true)
+                        .and_then(|next| shellium::cmd::enable_with(None, None, None, next));
+                    let ps_skipped: Vec<_> = spec.segments.iter().filter(|s| **s == Segment::Branch).collect();
+                    let cmd_skipped: Vec<_> = spec.segments.iter()
+                        .filter(|s| matches!(s, Segment::User | Segment::Host | Segment::Branch)).collect();
+                    let (cmd_compatible, reason) = match cmd {
+                        Ok(_) => (true, None),
+                        Err(e) => (false, Some(e)),
+                    };
+                    ascii_json(&serde_json::json!({
+                        "theme": spec.name,
+                        "powershell": {"supported": true, "skipped_segments": ps_skipped},
+                        "cmd": {"supported": cmd_compatible, "reason": reason, "skipped_segments": cmd_skipped, "ascii_marker_only": true},
+                        "preview_only": ["branch"],
+                    }))
+                }
                 ThemeCommand::Apply { name, ascii } => {
                     store.select(&Profile { schema_version: 1, theme: name.clone(), ascii })?;
                     format!("Selected {name}; re-enable Shellium or open a new shell")

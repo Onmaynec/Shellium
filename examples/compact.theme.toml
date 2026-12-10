@@ -1,0 +1,12 @@
+schema_version = 1
+name = "compact"
+layout = "single_line"
+separator = " / "
+marker = ">"
+ascii_marker = ">"
+segments = ["directory"]
+
+[palette]
+user = "39"
+directory = "#34D399"
+accent = "97"

@@ -83,6 +83,8 @@ Run the PowerShell installation separately in each desired edition. CMD is launc
 ```powershell
 shellium theme list
 shellium theme show ocean
+shellium theme capabilities ocean
+shellium theme new my-theme my-theme.toml --from ocean
 shellium theme preview ocean --color always
 shellium theme validate examples/developer.theme.toml
 shellium theme import examples/developer.theme.toml

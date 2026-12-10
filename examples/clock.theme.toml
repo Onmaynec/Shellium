@@ -1,0 +1,12 @@
+schema_version = 1
+name = "clock"
+layout = "multi_line"
+separator = " | "
+marker = "➜"
+ascii_marker = ">"
+segments = ["date", "time", "directory"]
+
+[palette]
+user = "#A5B4FC"
+directory = "#67E8F9"
+accent = "#FCD34D"

@@ -3,7 +3,7 @@
 ## v0.2.0 — Theme Engine
 
 - Declarative versioned theme schema, RGB/ANSI palette validation, one/two-line layouts, custom marker and separator, ordered segments.
-- Twelve built-in themes, seven new RGB palettes.
+- Twelve built-in themes, seven new RGB palettes; editable templates, compatibility reports, schema and three example themes.
 - Local theme import/export/show/validate/list; profiles create/show/list/switch; persistent theme apply/reset without rewriting base configuration.
 - PowerShell live user, path, hostname, time and date; native CMD path/time/date subset with safe token encoding; Git preview only.
 - ASCII JSON bridge for PowerShell 5.1, no subprocess per prompt, bounded input and strict validation.
