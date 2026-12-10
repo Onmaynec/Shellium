@@ -89,7 +89,7 @@ fn size_ok(out:&mut impl Write,color:bool)->io::Result<Option<(u16,u16)>>{
 fn select_theme(store:&Store,color:bool)->Result<Option<ThemeSpec>,String>{
     let names=store.list("themes")?;
     if names.is_empty(){return Err("Нет доступных тем".into());}
-    let mut index=0;
+    let mut index=0usize;
     let mut out=io::stdout();
     loop{
         if let Some((w,h))=size_ok(&mut out,color).map_err(err)?{
@@ -191,7 +191,7 @@ fn editor(store:&Store,color:bool)->Result<(),String>{
 }
 fn visual(config:Option<&Path>,color:bool)->Result<(),String>{
     let mut v=Visual::load(config)?;
-    let mut index=0;
+    let mut index=0usize;
     let mut out=io::stdout();
     let mut message=String::new();
     let mut confirm=false;
@@ -214,7 +214,7 @@ fn visual(config:Option<&Path>,color:bool)->Result<(),String>{
         }
         match k.code{
             KeyCode::Esc=>return Ok(()),KeyCode::Up=>index=step(index,5,false),KeyCode::Down=>index=step(index,5,true),
-            KeyCode::Enter|KeyCode::Char(' ')=>match index{0=>v.style=match v.style{Style::Modern=>Style::Minimal,Style::Minimal=>Style::Mono,Style::Mono=>Style::Modern},1=>v.animation=!v.animation,2=>v.routing=!v.routing,3=>v.keys=!v.keys,_=>confirm=true},_=>{}
+            KeyCode::Enter|KeyCode::Char(' ')=>match index{0=>v.style=match v.style{Style::Modern=>Style::Minimal,Style::Minimal=>Style::Mono,Style::Mono=>Style::Modern},1=>v.animation = !v.animation,2=>v.routing = !v.routing,3=>v.keys = !v.keys,_=>confirm=true},_=>{}
         }
     }
 }
@@ -234,7 +234,7 @@ fn help(color:bool)->Result<(),String>{
 pub fn interactive(config:Option<&Path>,color:bool)->Result<(),String>{
     if !io::stdin().is_terminal()||!io::stdout().is_terminal(){return crate::studio::interactive(config,color);}
     let store=Store::new(config);
-    let mut index=0;
+    let mut index=0usize;
     loop{
         let guard=match Screen::enter(){Ok(guard)=>guard,Err(_)=>return crate::studio::interactive(config,color)};
         let mut out=io::stdout();
