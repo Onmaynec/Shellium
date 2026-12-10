@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.5.0 — Smart Shell & Productivity
+
+- Validated local bookmark, favorite and alias catalogs with add/list/show/remove and JSON.
+- PowerShell bookmark navigation/completion, explicit alias invocation, favorite retrieval and optional PSReadLine insertion key.
+- Opt-in history prediction with conflict-aware restoration, session history aggregates and prompt latency benchmark.
+- Session-only automatic context profile selection using explicit rules, cached resolution and fallback.
+- Human-readable Windows path cleanup, integration tests for both PowerShell editions and documentation.
+- Clink remains separately managed; editor behavior requires interactive verification.
+
 ## v0.4.0 — Developer Context & System Intelligence
 
 - Bounded filesystem project discovery, nested repository branch and detached HEAD detection.

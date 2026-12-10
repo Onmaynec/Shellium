@@ -6,7 +6,7 @@
 
 Windows shell customization framework for CMD, Windows PowerShell and PowerShell 7.
 
-**Current milestone: v0.4.0 — Developer Context & System Intelligence.** Includes optional per-user installation, prompt themes and Windows Terminal appearance fragments.
+**Current milestone: v0.5.0 — Smart Shell & Productivity.** Includes optional per-user installation, prompt themes and Windows Terminal appearance fragments.
 
 ## Build
 
@@ -131,6 +131,22 @@ Update-ShelliumContext
 The workbench theme displays available live developer/system segments in PowerShell. Native CMD skips unsupported segments. Tool execution and full Git status are explicit only. See [Developer Context](docs/CONTEXT.md).
 
 Unified setup (PowerShell): ` .\installer\Setup-Workspace.ps1 -Action Plan -Shell PowerShell` then use `-Action Install` after reviewing the plan. Use `-Shell Cmd` for integrated CMD. Existing installed binaries from older versions must be removed/reinstalled first.
+
+## Smart Shell 0.5
+
+From a PowerShell session with the current Shellium module enabled:
+
+```powershell
+Save-ShelliumBookmark work
+Jump-Shellium work
+Enable-ShelliumSmart
+Get-ShelliumSmartStatus
+Get-ShelliumHistoryStats
+Measure-ShelliumPrompt
+
+```
+
+The CLI supports bookmark, favorite and alias catalogs. Optional PSReadLine prediction and favorite insertion never execute saved command text automatically. See [Productivity](docs/PRODUCTIVITY.md) for commands, context rules and limitations.
 
 ## Configuration
 

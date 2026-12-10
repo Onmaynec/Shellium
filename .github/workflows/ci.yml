@@ -33,6 +33,14 @@ jobs:
         if: runner.os == 'Windows' && !cancelled()
         shell: pwsh
         run: .\tests\powershell-session.ps1 -BinaryPath .\target\release\shellium.exe
+      - name: Productivity checks (PowerShell 5.1)
+        if: runner.os == 'Windows' && !cancelled()
+        shell: powershell
+        run: .\tests\productivity.ps1 -BinaryPath .\target\release\shellium.exe
+      - name: Productivity checks (PowerShell 7)
+        if: runner.os == 'Windows' && !cancelled()
+        shell: pwsh
+        run: .\tests\productivity.ps1 -BinaryPath .\target\release\shellium.exe
       - name: CMD session checks
         if: runner.os == 'Windows' && !cancelled()
         shell: cmd

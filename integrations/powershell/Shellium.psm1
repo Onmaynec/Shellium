@@ -37,7 +37,16 @@ function Get-ShelliumEntry {
 }
 function Jump-Shellium {
     [CmdletBinding()]
-    param([Parameter(Mandatory)][ValidatePattern('^[a-z][a-z0-9-]{0,47}$')][string]$Name)
+    param([ArgumentCompleter({
+        param($commandName,$parameterName,$wordToComplete,$commandAst,$fakeBoundParameters)
+        try {
+            foreach ($entry in @(Get-ShelliumBookmark)) {
+                if ($entry.name -like "$wordToComplete*" -and $entry.name -cmatch '^[a-z][a-z0-9-]{0,47}$') {
+                    [System.Management.Automation.CompletionResult]::new($entry.name,$entry.name,'ParameterValue',$entry.name)
+                }
+            }
+        } catch {}
+    })][Parameter(Mandatory)][ValidatePattern('^[a-z][a-z0-9-]{0,47}$')][string]$Name)
     $entry = Get-ShelliumEntry bookmark $Name
     Set-Location -LiteralPath $entry.value -ErrorAction Stop
 }
@@ -52,6 +61,19 @@ function Get-ShelliumFavorite {
     [CmdletBinding()]
     param([Parameter(Mandatory)][ValidatePattern('^[a-z][a-z0-9-]{0,47}$')][string]$Name)
     (Get-ShelliumEntry favorite $Name).value
+}
+function Insert-ShelliumFavorite {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][ValidatePattern('^[a-z][a-z0-9-]{0,47}$')][string]$Name)
+    # This command returns text for review. Inserting into an active editor
+    # buffer is supported by the optional key binding, not from a running command.
+    Get-ShelliumFavorite $Name
+}
+function Get-ShelliumBookmark {
+    [CmdletBinding()]
+    param()
+    $raw = Invoke-ShelliumData @('bookmark','list','--json')
+    ($raw -join [Environment]::NewLine) | ConvertFrom-Json -ErrorAction Stop
 }
 function Invoke-ShelliumAlias {
     [CmdletBinding()]
@@ -101,6 +123,41 @@ function Disable-ShelliumSmart {
     }
     $script:SmartState = $null
 }
+$script:FavoriteBinding = $null
+function Enable-ShelliumFavoriteKey {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][ValidatePattern('^[a-z][a-z0-9-]{0,47}$')][string]$Name,
+          [ValidateSet('Ctrl+Alt+F','Ctrl+Alt+J')][string]$Chord='Ctrl+Alt+F')
+    if ($null -ne $script:FavoriteBinding) { throw 'Disable the existing Shellium binding first.' }
+    if (-not (Get-Module PSReadLine)) { throw 'PSReadLine is not loaded.' }
+    $getter = Get-Command PSReadLine\Get-PSReadLineKeyHandler -ErrorAction Stop
+    if (-not $getter.Parameters.ContainsKey('Chord')) { throw 'This PSReadLine version does not support chord inspection.' }
+    $existing = @(PSReadLine\Get-PSReadLineKeyHandler -Chord $Chord -ErrorAction SilentlyContinue)
+    if (@($existing | Where-Object { $_.Function -and $_.Function -ne 'Unbound' }).Count -gt 0) { throw 'Chord is already bound.' }
+    $text = Get-ShelliumFavorite $Name
+    $label = 'ShelliumFavorite_' + [guid]::NewGuid().ToString('N')
+    $handler = { param($key,$arg) [Microsoft.PowerShell.PSConsoleReadLine]::Insert($text) }.GetNewClosure()
+    $mode = (PSReadLine\Get-PSReadLineOption).EditMode.ToString()
+    if ($mode -eq 'Vi') { throw 'Vi mode bindings are not supported yet.' }
+    PSReadLine\Set-PSReadLineKeyHandler -Chord $Chord -ScriptBlock $handler -BriefDescription $label -Description 'Insert saved command text for review' -ErrorAction Stop
+    $script:FavoriteBinding = @{Chord=$Chord;Label=$label;Mode=$mode}
+}
+function Disable-ShelliumFavoriteKey {
+    [CmdletBinding()]
+    param()
+    if ($null -eq $script:FavoriteBinding) { return }
+    if (Get-Module PSReadLine) {
+        $binding = $script:FavoriteBinding
+        if ((PSReadLine\Get-PSReadLineOption).EditMode.ToString() -ne $binding.Mode) {
+            throw 'Restore the original PSReadLine edit mode before removing the binding.'
+        }
+        $existing = @(PSReadLine\Get-PSReadLineKeyHandler -Chord $binding.Chord -ErrorAction SilentlyContinue)
+        if (@($existing | Where-Object { $_.Function -eq $binding.Label }).Count -eq 1) {
+            PSReadLine\Remove-PSReadLineKeyHandler -Chord $binding.Chord -ErrorAction Stop
+        } else { Write-Warning 'Key changed externally; preserved.' }
+    }
+    $script:FavoriteBinding = $null
+}
 function Get-ShelliumHistoryStats {
     [CmdletBinding()]
     param()
@@ -148,7 +205,7 @@ function Resolve-ShelliumContextSpec {
         if ($State.BaseProfile) { $argsForCli += @('--profile',$State.BaseProfile) }
         $argsForCli += @('theme','resolve',$State.Theme,'--context-rules',$script:RulesPath,'--directory',$Directory)
         if ($State.Ascii) { $argsForCli += '--ascii' }
-        $raw = Invoke-ShelliumData $argsForCli
+        $raw = Invoke-ShelliumData $argsForCli 2>$null
         $candidate = ($raw -join [Environment]::NewLine) | ConvertFrom-Json -ErrorAction Stop
         Assert-ShelliumSpec $candidate
         $spec = $candidate
@@ -443,5 +500,5 @@ function Get-ShelliumSession {
     }
     [pscustomobject]@{ Active = $active; Theme = $theme; Ascii = $ascii; Color = $color }
 }
-$ExecutionContext.SessionState.Module.OnRemove = { try { Disable-ShelliumSmart } finally { Disable-Shellium } }
-Export-ModuleMember -Function Enable-Shellium, Disable-Shellium, Get-ShelliumSession, Update-ShelliumContext, Jump-Shellium, Save-ShelliumBookmark, Get-ShelliumFavorite, Invoke-ShelliumAlias, Enable-ShelliumSmart, Disable-ShelliumSmart, Get-ShelliumSmartStatus, Get-ShelliumHistoryStats, Measure-ShelliumPrompt, Enable-ShelliumContextProfile, Disable-ShelliumContextProfile
+$ExecutionContext.SessionState.Module.OnRemove = { try { Disable-ShelliumFavoriteKey } finally { try { Disable-ShelliumSmart } finally { Disable-Shellium } } }
+Export-ModuleMember -Function Enable-Shellium, Disable-Shellium, Get-ShelliumSession, Update-ShelliumContext, Jump-Shellium, Save-ShelliumBookmark, Get-ShelliumFavorite, Invoke-ShelliumAlias, Enable-ShelliumSmart, Disable-ShelliumSmart, Get-ShelliumSmartStatus, Get-ShelliumHistoryStats, Measure-ShelliumPrompt, Enable-ShelliumContextProfile, Disable-ShelliumContextProfile, Get-ShelliumBookmark, Insert-ShelliumFavorite, Enable-ShelliumFavoriteKey, Disable-ShelliumFavoriteKey
