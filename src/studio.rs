@@ -2,7 +2,7 @@
 use crate::{config, productivity::{Catalog,Kind}, render::Context, startup, store::{self,Profile,Store}, system, terminal, themes::{self,Layout,Segment,ThemeSpec}};
 use std::{io::{self,BufRead,Write},path::Path};
 
-const MENU:&str="\n===============================================\n  SHELLIUM STUDIO  /  Центр управления\n===============================================\n  1  Тема командной строки\n  2  Оформление окна Windows Terminal\n  3  Приветствие при запуске\n  4  Профили\n  5  Закладки, команды и алиасы\n  6  Импорт / экспорт тем\n  7  Диагностика\n  8  Быстрая настройка\n  0  Выход\n-----------------------------------------------\nВведите номер и нажмите Enter. 0 — назад или выход.";
+const MENU:&str="\n===============================================\n  SHELLIUM STUDIO  /  Центр управления\n===============================================\n  1  Тема командной строки\n  2  Оформление окна Windows Terminal\n  3  Приветствие при запуске\n  4  Профили\n  5  Закладки, команды и алиасы\n  6  Импорт / экспорт тем\n  7  Диагностика\n  8  Быстрая настройка\n  9  Оформление вывода и анимации\n  0  Выход\n-----------------------------------------------\nВведите номер и нажмите Enter. 0 — назад или выход.";
 const SEGMENTS:&str="  user — пользователь | directory — путь (обязателен) | host — компьютер\n  time — время | date — дата | branch — Git-ветка | project — проект\n  ram — память | battery — батарея | admin — права администратора\n  duration — длительность | exit_code — успех | native_exit — код процесса | cpu — CPU";
 
 // Invalid editor field input preserves the last validated draft.
@@ -214,6 +214,21 @@ impl<R:BufRead,W:Write> Ui<R,W>{
         }
         Ok(())
     }
+    fn visual(&mut self,config:Option<&Path>)->Result<(),String>{
+        use crate::visual::{Style,Visual};
+        let mut draft=Visual::load(config)?;
+        loop {
+            self.say(&format!("Стиль: {:?} | Анимация: {} | Оформление команд: {}",draft.style,draft.animation,draft.routing))?;
+            self.say("1 Modern — цвета и шкалы   2 Minimal — компактно   3 Mono — без цвета\n4 Анимация вкл/выкл   5 Оформление команд вкл/выкл\n6 Сохранить   0 Назад без сохранения")?;
+            let Some(action)=self.ask("Выбор")? else{return Ok(())};
+            match action.as_str(){
+                "1"=>draft.style=Style::Modern,"2"=>draft.style=Style::Minimal,"3"=>draft.style=Style::Mono,
+                "4"=>draft.animation = !draft.animation,"5"=>draft.routing = !draft.routing,
+                "6"=>{if self.confirm("Сохранить визуальные настройки? (да/нет)")?{draft.save(config)?;self.say("Сохранено. Перезапустите оболочку.")?;return Ok(());}},
+                "0"=>return Ok(()),_=>self.say("Введите номер из меню.")?,
+            }
+        }
+    }
     fn diagnostics(&mut self,config_path:Option<&Path>,store:&Store)->Result<(),String>{
         let effective=config_path.map(Path::to_path_buf).or_else(config::default_path);
         let status=match &effective{Some(p)=>config::load(p,config_path.is_none()).map(|_|"valid").unwrap_or("invalid or unreadable"),None=>"not configured"};
@@ -279,7 +294,7 @@ pub fn run<R:BufRead,W:Write>(input:R,output:W,config:Option<&Path>,color:bool)-
         let result=match action.as_str(){
             "0"=>return Ok(()),"1"=>ui.theme(&store),"2"=>ui.appearance(),"3"=>ui.startup(config),
             "4"=>ui.profiles(&store),"5"=>ui.productivity(config),"6"=>ui.transfer(&store),
-            "7"=>ui.diagnostics(config,&store),"8"=>ui.setup(config,&store),
+            "7"=>ui.diagnostics(config,&store),"8"=>ui.setup(config,&store),"9"=>ui.visual(config),
             _=>ui.say("Введите номер из меню."),
         };
         if let Err(e)=result{ui.say(&format!("Studio: {}",themes::sanitize(&e,false)))?;}

@@ -32,6 +32,8 @@ struct Cli {
 enum Command {
     /// Open the interactive terminal configuration studio.
     Studio { #[arg(long, value_enum, default_value = "auto")] color: Color },
+    /// Manage persistent presentation preferences.
+    Visual { #[command(subcommand)] command: VisualCommand },
     /// Manage directory bookmarks (local data only).
     Bookmark { #[command(subcommand)] command: EntryCommand },
     /// Manage explicitly saved command text; never execute it.
@@ -71,6 +73,17 @@ enum Command {
         #[command(subcommand)]
         command: ThemeCommand,
     },
+}
+
+#[derive(Subcommand)]
+enum VisualCommand {
+    Show,
+    Set {
+        #[arg(long,value_enum)] style: Option<shellium::visual::Style>,
+        #[arg(long)] animation: Option<bool>,
+        #[arg(long)] routing: Option<bool>,
+    },
+    Reset,
 }
 
 #[derive(Subcommand)]
@@ -272,6 +285,22 @@ fn run(cli: Cli) -> Result<(String, bool), String> {
     let profile = cli.profile.as_deref();
     match cli.command {
         Command::Studio { color } => { shellium::studio::interactive(path,color_enabled(color))?; Ok((String::new(),true)) }
+        Command::Visual { command } => {
+            use shellium::visual::Visual;
+            let result=match command {
+                VisualCommand::Show=>Visual::load(path)?,
+                VisualCommand::Set {style,animation,routing}=>{
+                    let mut v=Visual::load(path)?;
+                    if let Some(s)=style{v.style=s;}
+                    if let Some(a)=animation{v.animation=a;}
+                    if let Some(r)=routing{v.routing=r;}
+                    v.save(path)?;
+                    v
+                },
+                VisualCommand::Reset=>{Visual::reset(path)?;Visual::default()}
+            };
+            Ok((ascii_json(&serde_json::to_value(result).map_err(|_|"cannot serialize visual settings")?),true))
+        }
         Command::Bookmark { command } => entries(path,Kind::Bookmark,command),
         Command::Favorite { command } => entries(path,Kind::Favorite,command),
         Command::Alias { command } => entries(path,Kind::Alias,command),

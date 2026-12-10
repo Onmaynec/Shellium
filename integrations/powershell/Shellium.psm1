@@ -662,8 +662,6 @@ function Open-ShelliumStudio {
 # Shared presentation primitives. Explicit reports use objects, not localized
 # native command output. No delays are inserted to imitate progress.
 $script:PresentationStyle='modern'
-$script:PresentationModules=@{}
-$script:PresentationDefinitions=@{}
 function Set-ShelliumPresentationStyle {
     [CmdletBinding()]
     param([ValidateSet('modern','minimal','mono')][string]$Style='modern',[switch]$NoAnimation)
@@ -673,7 +671,7 @@ function Set-ShelliumPresentationStyle {
 function Get-ShelliumPresentationStatus {
     [CmdletBinding()]
     param()
-    [pscustomobject]@{ Style=$script:PresentationStyle; Animation=$script:ProgressEnabled; Commands=@($script:PresentationModules.Keys | Sort-Object); Version='0.6.2' }
+    [pscustomobject]@{ Style=$script:PresentationStyle; Animation=$script:ProgressEnabled; Active=$script:PresentationActive; Routing=[bool]$script:RoutingBinding; Commands=@('systeminfo','ipconfig','tasklist','dir'); Version='0.6.3' }
 }
 function Write-ShelliumPaint {
     param([string]$Text,[ConsoleColor]$Color='White',[switch]$NoNewline)
@@ -790,84 +788,98 @@ function Show-ShelliumGitStatus {
     }
     Write-ShelliumPaint '  Оригинал: git status' DarkGray
 }
-function New-ShelliumCommandModule {
-    param([string]$Name,[scriptblock]$Handler)
-    # A separate imported module owns each command; removing that module uses
-    # PowerShell's supported export lifecycle rather than scoped provider deletion.
-    $boundHandler=$script:Module.NewBoundScriptBlock($Handler)
-    $module=New-Module -Name ('ShelliumCommand_'+$Name+'_'+[guid]::NewGuid().ToString('N')) -ArgumentList $boundHandler,$Name -ScriptBlock {
-        param($Handler,$Name)
-        $script:Handler=$Handler
-        function systeminfo { & $script:Handler $MyInvocation @args }
-        function ipconfig { & $script:Handler $MyInvocation @args }
-        function tasklist { & $script:Handler $MyInvocation @args }
-        function shellium { & $script:Handler $MyInvocation @args }
-        Export-ModuleMember -Function $Name
+
+# Interactive routing never shadows native commands. Exact known input lines
+# are translated only when the user presses Enter in PSReadLine.
+$script:RoutingBinding=$null
+$script:CliPath=$null
+$script:PresentationActive=$false
+$script:RoutingRequested=$true
+function Resolve-ShelliumPresentationCommand {
+    [CmdletBinding()]
+    param([AllowEmptyString()][string]$Line)
+    switch -Regex ($Line) {
+        '^\s*systeminfo\s*$' { return 'Show-ShelliumSystemInfo' }
+        '^\s*ipconfig\s*$' { return 'Show-ShelliumNetwork' }
+        '^\s*tasklist\s*$' { return 'Show-ShelliumProcesses' }
+        '^\s*dir\s*$' { return 'Show-ShelliumDirectory' }
+        default { return $Line }
     }
-    Import-Module -ModuleInfo $module -Global -DisableNameChecking -ErrorAction Stop
-    $script:PresentationModules[$Name]=$module
-    $script:PresentationDefinitions[$Name]=(Get-Command $Name -CommandType Function -ErrorAction Stop | Select-Object -First 1).Definition
 }
-function Test-ShelliumDirectCall {
-    param($Invocation,[object[]]$Arguments,[string]$Name)
-    # Only a simple standalone interactive line. Unknown hosts, scripts,
-    # pipes, assignments, call operators and all redirections stay native.
-    if ($Arguments.Count -ne 0 -or $Invocation.ScriptName -or $Invocation.PipelineLength -gt 1 -or [Console]::IsOutputRedirected) { return $false }
-    return ($Invocation.Line -match ('^\s*'+[regex]::Escape($Name)+'\s*$'))
+function Enable-ShelliumRouting {
+    if ($script:RoutingBinding -or -not (Get-Module PSReadLine)) { return }
+    $getter=Get-Command PSReadLine\Get-PSReadLineKeyHandler -ErrorAction Stop
+    if (-not $getter.Parameters.ContainsKey('Chord')) { return }
+    $mode=(PSReadLine\Get-PSReadLineOption).EditMode.ToString()
+    if ($mode -eq 'Vi') { return }
+    $old=@(PSReadLine\Get-PSReadLineKeyHandler -Chord Enter -ErrorAction SilentlyContinue)
+    if ($old.Count -ne 1 -or $old[0].Function -ne 'AcceptLine') { Write-Warning 'Custom Enter binding preserved.'; return }
+    $label='ShelliumRoute_'+[guid]::NewGuid().ToString('N')
+    $handler={
+        param($key,$arg)
+        $line='';$cursor=0
+        [Microsoft.PowerShell.PSConsoleReadLine]::GetBufferState([ref]$line,[ref]$cursor)
+        $replacement=Shellium\Resolve-ShelliumPresentationCommand -Line $line
+        if ($replacement -cne $line) {
+            # Respect user commands that shadow these native names. dir is the
+            # standard Get-ChildItem alias; custom dir aliases are preserved.
+            $name=$line.Trim()
+            $command=Get-Command $name -ErrorAction SilentlyContinue | Select-Object -First 1
+            $safe=($command.CommandType -eq 'Application' -and $command.Name -ieq ($name+'.exe')) -or
+                  ($name -ieq 'dir' -and $command.CommandType -eq 'Alias' -and $command.Definition -eq 'Get-ChildItem')
+            if ($safe) { [Microsoft.PowerShell.PSConsoleReadLine]::Replace(0,$line.Length,$replacement) }
+        }
+        [Microsoft.PowerShell.PSConsoleReadLine]::AcceptLine($key,$arg)
+    }
+    PSReadLine\Set-PSReadLineKeyHandler -Chord Enter -ScriptBlock $handler -BriefDescription $label -Description 'Format known standalone reports' -ErrorAction Stop
+    $script:RoutingBinding=@{Label=$label;Mode=$mode}
+}
+function Disable-ShelliumRouting {
+    if (-not $script:RoutingBinding) { return }
+    if (Get-Module PSReadLine) {
+        if ((PSReadLine\Get-PSReadLineOption).EditMode.ToString() -ne $script:RoutingBinding.Mode) { throw 'Restore the original PSReadLine edit mode before disabling routing.' }
+        $old=@(PSReadLine\Get-PSReadLineKeyHandler -Chord Enter -ErrorAction SilentlyContinue)
+        if ($old.Count -eq 1 -and $old[0].Function -eq $script:RoutingBinding.Label) {
+            PSReadLine\Set-PSReadLineKeyHandler -Chord Enter -Function AcceptLine -ErrorAction Stop
+        }
+    }
+    $script:RoutingBinding=$null
 }
 function Enable-ShelliumPresentation {
     [CmdletBinding()]
-    param([switch]$NoAnimation,[ValidateSet('modern','minimal','mono')][string]$Style='modern')
-    Set-ShelliumPresentationStyle -Style $Style -NoAnimation:$NoAnimation
+    param([switch]$NoAnimation,[ValidateSet('modern','minimal','mono')][string]$Style,[switch]$NoRouting)
     if ($null -eq $script:Session) { throw 'Enable-Shellium first.' }
-    $handlers=@{
-        shellium={
-            param($Invocation)
-            if ($null -eq $script:Session) { throw 'Enable-Shellium first.' }
-            $cliArgs=@()
-            if ($script:Session.ConfigPath) { $cliArgs+=@('--config',$script:Session.ConfigPath) }
-            $cliArgs+=@($args)
-            & $script:Session.Binary @cliArgs
-        }
-        systeminfo={
-            param($Invocation)
-            if (Test-ShelliumDirectCall $Invocation $args 'systeminfo') { Show-ShelliumSystemInfo -ErrorAction Stop }
-            else { & (Join-Path ([Environment]::SystemDirectory) 'systeminfo.exe') @args }
-        }
-        ipconfig={
-            param($Invocation)
-            if (Test-ShelliumDirectCall $Invocation $args 'ipconfig') { Show-ShelliumNetwork -ErrorAction Stop }
-            else { & (Join-Path ([Environment]::SystemDirectory) 'ipconfig.exe') @args }
-        }
-        tasklist={
-            param($Invocation)
-            if (Test-ShelliumDirectCall $Invocation $args 'tasklist') { Show-ShelliumProcesses -ErrorAction Stop }
-            else { & (Join-Path ([Environment]::SystemDirectory) 'tasklist.exe') @args }
+    $settings=$null
+    try {
+        $raw=Invoke-ShelliumData @('visual','show')
+        $settings=($raw -join [Environment]::NewLine)|ConvertFrom-Json -ErrorAction Stop
+        if ($settings.schema_version -ne 1 -or $settings.style -notin @('modern','minimal','mono') -or $settings.animation -isnot [bool] -or $settings.routing -isnot [bool]) { throw 'Invalid visual settings.' }
+    } catch { Write-Warning 'Visual preferences unavailable; using defaults.'; $settings=$null }
+    if (-not $Style) { $Style=if ($settings) {$settings.style} else {'modern'} }
+    $disableAnimation=$NoAnimation -or ($settings -and -not $settings.animation)
+    Set-ShelliumPresentationStyle -Style $Style -NoAnimation:$disableAnimation
+    $script:RoutingRequested=-not ($NoRouting -or ($settings -and -not $settings.routing))
+    if (-not (Get-Command shellium -ErrorAction SilentlyContinue) -and -not $script:CliPath) {
+        $directory=Split-Path -Parent $script:Session.Binary
+        if ($directory -and $directory -notmatch ';') {
+            $before=$env:PATH
+            $env:PATH=$directory+';'+$before
+            $script:CliPath=@{Before=$before;Applied=$env:PATH}
         }
     }
-    foreach ($name in @('shellium','systeminfo','ipconfig','tasklist')) {
-        if ($script:PresentationModules.ContainsKey($name)) { continue }
-        $conflict=if ($name -eq 'shellium') { Get-Command $name -ErrorAction SilentlyContinue } else { Get-Command $name -CommandType Alias,Function,Cmdlet -ErrorAction SilentlyContinue }
-        if ($conflict) { Write-Warning "Existing $name command preserved."; continue }
-        New-ShelliumCommandModule $name $handlers[$name]
-    }
+    if ($script:RoutingRequested) { Enable-ShelliumRouting } else { Disable-ShelliumRouting }
+    $script:PresentationActive=$true
 }
 function Disable-ShelliumPresentation {
     [CmdletBinding()]
     param()
-    foreach ($name in @($script:PresentationModules.Keys)) {
-        $module=$script:PresentationModules[$name]
-        $current=Get-Command $name -CommandType Function -ErrorAction SilentlyContinue | Select-Object -First 1
-        # Never delete a user replacement. If the module still owns the
-        # command but its definition changed, leave it alone and report it.
-        if ($null -ne $current -and ($current.ModuleName -ne $module.Name -or $current.Definition -cne $script:PresentationDefinitions[$name])) {
-            Write-Warning "Command $name changed externally; preserved."
-            continue
-        }
-        Remove-Module -ModuleInfo $module -ErrorAction Stop
-        $script:PresentationModules.Remove($name)
-        $script:PresentationDefinitions.Remove($name)
+    Disable-ShelliumRouting
+    if ($script:CliPath) {
+        if ($env:PATH -ceq $script:CliPath.Applied) { $env:PATH=$script:CliPath.Before }
+        else { Write-Warning 'PATH changed externally; preserved.' }
+        $script:CliPath=$null
     }
+    $script:PresentationActive=$false
 }
 $ExecutionContext.SessionState.Module.OnRemove = { try { Disable-ShelliumPresentation } finally { try { Disable-ShelliumKeys } finally { try { Disable-ShelliumFavoriteKey } finally { try { Disable-ShelliumSmart } finally { Disable-Shellium } } } } }
-Export-ModuleMember -Function Enable-Shellium, Disable-Shellium, Get-ShelliumSession, Update-ShelliumContext, Jump-Shellium, Save-ShelliumBookmark, Get-ShelliumFavorite, Invoke-ShelliumAlias, Enable-ShelliumSmart, Disable-ShelliumSmart, Get-ShelliumSmartStatus, Get-ShelliumHistoryStats, Measure-ShelliumPrompt, Enable-ShelliumContextProfile, Disable-ShelliumContextProfile, Get-ShelliumBookmark, Insert-ShelliumFavorite, Enable-ShelliumFavoriteKey, Disable-ShelliumFavoriteKey, Enable-ShelliumKeys, Disable-ShelliumKeys, Get-ShelliumKeys, Show-ShelliumSystemInfo, Show-ShelliumDirectory, Invoke-ShelliumCmd, Open-ShelliumStudio, Enable-ShelliumPresentation, Disable-ShelliumPresentation, Set-ShelliumPresentationStyle, Get-ShelliumPresentationStatus, Show-ShelliumNetwork, Show-ShelliumProcesses, Show-ShelliumPing, Show-ShelliumGitStatus
+Export-ModuleMember -Function Enable-Shellium, Disable-Shellium, Get-ShelliumSession, Update-ShelliumContext, Jump-Shellium, Save-ShelliumBookmark, Get-ShelliumFavorite, Invoke-ShelliumAlias, Enable-ShelliumSmart, Disable-ShelliumSmart, Get-ShelliumSmartStatus, Get-ShelliumHistoryStats, Measure-ShelliumPrompt, Enable-ShelliumContextProfile, Disable-ShelliumContextProfile, Get-ShelliumBookmark, Insert-ShelliumFavorite, Enable-ShelliumFavoriteKey, Disable-ShelliumFavoriteKey, Enable-ShelliumKeys, Disable-ShelliumKeys, Get-ShelliumKeys, Show-ShelliumSystemInfo, Show-ShelliumDirectory, Invoke-ShelliumCmd, Open-ShelliumStudio, Enable-ShelliumPresentation, Disable-ShelliumPresentation, Set-ShelliumPresentationStyle, Get-ShelliumPresentationStatus, Show-ShelliumNetwork, Show-ShelliumProcesses, Show-ShelliumPing, Show-ShelliumGitStatus, Resolve-ShelliumPresentationCommand

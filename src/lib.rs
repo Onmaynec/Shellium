@@ -10,3 +10,4 @@ pub mod developer;
 pub mod system;
 pub mod productivity;
 pub mod studio;
+pub mod visual;
