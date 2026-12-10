@@ -1,6 +1,6 @@
 //! Line-oriented terminal studio: no raw mode, no terminal state to restore.
 use crate::{config, productivity::{Catalog,Kind}, render::Context, startup, store::{self,Profile,Store}, system, terminal, themes::{self,Layout,Segment,ThemeSpec}};
-use std::{io::{self,BufRead,Write},path::{Path,PathBuf}};
+use std::{io::{self,BufRead,Write},path::Path};
 
 const MENU:&str="\nSHELLIUM STUDIO\n1  Prompt theme editor\n2  Windows Terminal appearance\n3  Startup banner\n4  Profiles\n5  Productivity catalog\n6  Import / export themes\n7  Diagnostics\n8  Quick setup\n0  Exit";
 const SEGMENTS:&str="user, directory, time, date, host, branch, project, ram, battery, admin, duration, exit_code, native_exit, cpu";
@@ -106,7 +106,7 @@ impl<R:BufRead,W:Write> Ui<R,W>{
                         "15"=>next.background_image=if v.is_empty(){None}else{Some(v)},_=>next.cursor_color=edit_value!(self,rgb_input(&v))
                     }
                 },
-                "7"=>next.acrylic=!next.acrylic,
+                "7"=>next.acrylic = !next.acrylic,
                 "16"=>{self.say(&format!("ANSI 0..15: {}",draft.ansi.join(" ")))?;let Some(i)=self.ask("Palette index 0..15")? else{return Ok(())};let i=edit_value!(self,i.parse::<usize>().map_err(|_|"invalid index"));if i>=16{self.say("Invalid index.")?;continue;}let Some(v)=self.ask("New RGB color")? else{return Ok(())};next.ansi[i]=edit_value!(self,rgb_input(&v));},
                 "9"|"10"|"11"=>{
                     if terminal::preset(&draft.name).is_some(){self.say("Choose a new custom name first.")?;continue;}
@@ -151,7 +151,7 @@ impl<R:BufRead,W:Write> Ui<R,W>{
                         _=>next.fields=edit_value!(self,serde_json::from_value(serde_json::json!(v.split(',').map(str::trim).filter(|s|!s.is_empty()).collect::<Vec<_>>())).map_err(|_|"unknown startup field")),
                     }
                 },
-                "4"=>next.ascii=!next.ascii,
+                "4"=>next.ascii = !next.ascii,
                 "6"=>{let Some(p)=self.ask("New TOML output path")? else{return Ok(())};if self.confirm("Write new file (type yes)")?{save(Path::new(&p),&draft)?;self.say("Saved.")?;}continue;},
                 "7"=>{if self.confirm("Enable startup only if no file exists (type yes)")?{save(&startup::path(config)?,&draft)?;self.say("Enabled for installed launchers.")?;return Ok(());}continue;},
                 _=>{self.say("Unknown action.")?;continue;}
