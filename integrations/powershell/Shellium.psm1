@@ -1,4 +1,4 @@
-# ASCII source for Windows PowerShell 5.1.
+﻿# UTF-8 BOM source for Windows PowerShell 5.1.
 $script:Session = $null
 $script:Module = $ExecutionContext.SessionState.Module
 $script:ContextCache = $null
@@ -500,5 +500,176 @@ function Get-ShelliumSession {
     }
     [pscustomobject]@{ Active = $active; Theme = $theme; Ascii = $ascii; Color = $color }
 }
-$ExecutionContext.SessionState.Module.OnRemove = { try { Disable-ShelliumFavoriteKey } finally { try { Disable-ShelliumSmart } finally { Disable-Shellium } } }
-Export-ModuleMember -Function Enable-Shellium, Disable-Shellium, Get-ShelliumSession, Update-ShelliumContext, Jump-Shellium, Save-ShelliumBookmark, Get-ShelliumFavorite, Invoke-ShelliumAlias, Enable-ShelliumSmart, Disable-ShelliumSmart, Get-ShelliumSmartStatus, Get-ShelliumHistoryStats, Measure-ShelliumPrompt, Enable-ShelliumContextProfile, Disable-ShelliumContextProfile, Get-ShelliumBookmark, Insert-ShelliumFavorite, Enable-ShelliumFavoriteKey, Disable-ShelliumFavoriteKey
+
+# Optional interactive presentation and editing layer. No arbitrary command interception.
+$script:ExperienceKeys = @()
+$script:SystemInfoHook = $null
+$script:ProgressEnabled = $true
+
+function Enable-ShelliumKeys {
+    [CmdletBinding()]
+    param()
+    if ($script:ExperienceKeys.Count) { return }
+    if (-not (Get-Module PSReadLine)) { Write-Warning 'PSReadLine is not loaded.'; return }
+    $get = Get-Command PSReadLine\Get-PSReadLineKeyHandler -ErrorAction Stop
+    if (-not $get.Parameters.ContainsKey('Chord')) { Write-Warning 'Update PSReadLine to configure Shellium keys.'; return }
+    $mode = (PSReadLine\Get-PSReadLineOption).EditMode.ToString()
+    if ($mode -eq 'Vi') { Write-Warning 'Shellium keys do not modify Vi mode.'; return }
+    $available = @(PSReadLine\Get-PSReadLineKeyHandler -Bound -Unbound | ForEach-Object Function)
+    $plans = @(
+        @{Chord='Ctrl+a'; Target='SelectAll'; Allowed=@('BeginningOfLine','SelectAll')},
+        @{Chord='Tab'; Target='AcceptSuggestion'; Allowed=@('TabCompleteNext','Complete','MenuComplete','AcceptSuggestion')},
+        @{Chord='Ctrl+Spacebar'; Target='MenuComplete'; Allowed=@('MenuComplete','PossibleCompletions')},
+        @{Chord='Ctrl+l'; Target='ClearScreen'; Allowed=@('ClearScreen')},
+        @{Chord='Ctrl+r'; Target='ReverseSearchHistory'; Allowed=@('ReverseSearchHistory')}
+    )
+    foreach ($plan in $plans) {
+        if ($available -notcontains $plan.Target) { continue }
+        $old = @(PSReadLine\Get-PSReadLineKeyHandler -Chord $plan.Chord -ErrorAction SilentlyContinue | Where-Object { $_.Function -and $_.Function -ne 'Unbound' })
+        if ($old.Count -gt 1 -or ($old.Count -eq 1 -and $plan.Allowed -notcontains $old[0].Function)) {
+            Write-Warning "Shellium preserved custom key $($plan.Chord)."; continue
+        }
+        $before = if ($old.Count) { [string]$old[0].Function } else { $null }
+        if ($before -eq $plan.Target) { continue }
+        PSReadLine\Set-PSReadLineKeyHandler -Chord $plan.Chord -Function $plan.Target -ErrorAction Stop
+        $script:ExperienceKeys += @{Chord=$plan.Chord;Before=$before;Applied=$plan.Target;Mode=$mode}
+    }
+}
+function Disable-ShelliumKeys {
+    [CmdletBinding()]
+    param()
+    if (-not $script:ExperienceKeys.Count) { return }
+    if (-not (Get-Module PSReadLine)) { $script:ExperienceKeys=@(); return }
+    $mode = (PSReadLine\Get-PSReadLineOption).EditMode.ToString()
+    if (@($script:ExperienceKeys | Where-Object Mode -ne $mode).Count) { throw 'Restore the original PSReadLine edit mode before disabling Shellium keys.' }
+    foreach ($item in $script:ExperienceKeys) {
+        $current = @(PSReadLine\Get-PSReadLineKeyHandler -Chord $item.Chord -ErrorAction SilentlyContinue | Where-Object { $_.Function -eq $item.Applied })
+        if ($current.Count -ne 1) { Write-Warning "Key $($item.Chord) changed externally; preserved."; continue }
+        if ($item.Before) { PSReadLine\Set-PSReadLineKeyHandler -Chord $item.Chord -Function $item.Before -ErrorAction Stop }
+        else { PSReadLine\Remove-PSReadLineKeyHandler -Chord $item.Chord -ErrorAction Stop }
+    }
+    $script:ExperienceKeys=@()
+}
+function Get-ShelliumKeys {
+    [CmdletBinding()]
+    param()
+    if (Get-Module PSReadLine) { PSReadLine\Get-PSReadLineKeyHandler | Where-Object { $_.Key -in @('Ctrl+a','Tab','Ctrl+Spacebar','Ctrl+l','Ctrl+r','RightArrow','Shift+Tab') } }
+}
+function Write-ShelliumLabel {
+    param([string]$Name,[object]$Value)
+    $safe=ConvertTo-ShelliumSafeText ([string]$Value) $false
+    Write-Host ('  {0,-18}' -f $Name) -ForegroundColor DarkCyan -NoNewline
+    Write-Host " $safe"
+}
+function Write-ShelliumSection {
+    param([string]$Name)
+    Write-Host ""
+    Write-Host ("  [ {0} ]" -f $Name) -ForegroundColor Magenta
+}
+function Show-ShelliumSystemInfo {
+    [CmdletBinding()]
+    param([switch]$NoAnimation,[switch]$AsObject)
+    $oldProgress=$ProgressPreference
+    $animate=(-not $NoAnimation -and -not $AsObject -and $script:ProgressEnabled -and -not [Console]::IsOutputRedirected)
+    if (-not $animate) { $ProgressPreference='SilentlyContinue' }
+    try {
+        Write-Progress -Id 451 -Activity 'Shellium | Системная информация' -Status 'Операционная система' -PercentComplete 10
+        $os=Get-CimInstance -ClassName Win32_OperatingSystem -OperationTimeoutSec 8 -ErrorAction Stop
+        Write-Progress -Id 451 -Activity 'Shellium | Системная информация' -Status 'Оборудование' -PercentComplete 40
+        $cs=Get-CimInstance -ClassName Win32_ComputerSystem -OperationTimeoutSec 8 -ErrorAction Stop
+        $cpu=Get-CimInstance -ClassName Win32_Processor -OperationTimeoutSec 8 -ErrorAction Stop | Select-Object -First 1
+        $bios=Get-CimInstance -ClassName Win32_BIOS -OperationTimeoutSec 8 -ErrorAction Stop | Select-Object -First 1
+        Write-Progress -Id 451 -Activity 'Shellium | Системная информация' -Status 'Обновления Windows' -PercentComplete 75
+        $fixes=@()
+        $updatesKnown=$true
+        try { $fixes=@(Get-CimInstance -ClassName Win32_QuickFixEngineering -OperationTimeoutSec 8 -ErrorAction Stop | Select-Object -ExpandProperty HotFixID | Sort-Object -Unique) } catch { $updatesKnown=$false }
+        $up=(Get-Date)-$os.LastBootUpTime
+        $total=[double]$os.TotalVisibleMemorySize
+        $free=[double]$os.FreePhysicalMemory
+        $percent=if ($total -gt 0) { [int][Math]::Round([Math]::Min(100,[Math]::Max(0,100*($total-$free)/$total))) } else { 0 }
+        $data=[pscustomobject]@{ OS=$os.Caption; Version=$os.Version; Build=$os.BuildNumber; Installed=$os.InstallDate; Boot=$os.LastBootUpTime; Uptime=$up; TimeZone=(Get-TimeZone).DisplayName; Manufacturer=$cs.Manufacturer; Model=$cs.Model; CPU=$cpu.Name; ClockMHz=$cpu.MaxClockSpeed; BIOS=$bios.SMBIOSBIOSVersion; BIOSDate=$bios.ReleaseDate; TotalMiB=[Math]::Round($total/1024); FreeMiB=[Math]::Round($free/1024); UsedPercent=$percent; HotFixes=$fixes; UpdatesKnown=$updatesKnown }
+    } finally { Write-Progress -Id 451 -Activity 'Shellium' -Completed; $ProgressPreference=$oldProgress }
+    if ($AsObject) { return $data }
+    Write-Host ""
+    Write-Host "  SHELLIUM  /  СИСТЕМНАЯ ИНФОРМАЦИЯ" -ForegroundColor Cyan
+    Write-Host "  =================================" -ForegroundColor DarkGray
+    Write-ShelliumSection 'ОПЕРАЦИОННАЯ СИСТЕМА'
+    Write-ShelliumLabel 'ОС' $data.OS
+    Write-ShelliumLabel 'Версия' "$($data.Version) / $($data.Build)"
+    Write-ShelliumLabel 'Установлена' $data.Installed
+    Write-ShelliumLabel 'Загрузка' $data.Boot
+    Write-ShelliumLabel 'Аптайм' ('{0}д {1}ч {2}м' -f $up.Days,$up.Hours,$up.Minutes)
+    Write-ShelliumLabel 'Часовой пояс' $data.TimeZone
+    Write-ShelliumSection 'ОБОРУДОВАНИЕ'
+    Write-ShelliumLabel 'Производитель' $data.Manufacturer
+    Write-ShelliumLabel 'Модель' $data.Model
+    Write-ShelliumLabel 'Процессор' "$($data.CPU) / $($data.ClockMHz) MHz"
+    Write-ShelliumLabel 'BIOS' "$($data.BIOS) / $($data.BIOSDate)"
+    Write-ShelliumLabel 'Память' "$($data.TotalMiB) MiB, свободно $($data.FreeMiB) MiB"
+    $fill=[int][Math]::Round($percent/5)
+    $color=if ($percent -ge 90) {'Red'} elseif ($percent -ge 75) {'Yellow'} else {'Green'}
+    Write-Host ('  RAM  [{0}{1}] {2}%' -f ('█' * $fill),('░' * (20-$fill)),$percent) -ForegroundColor $color
+    Write-ShelliumSection 'ОБНОВЛЕНИЯ WINDOWS'
+    if ($updatesKnown) { Write-Host ('  ' + (ConvertTo-ShelliumSafeText ($fixes -join ' | ') $false)) -ForegroundColor Yellow }
+    else { Write-Host '  Данные недоступны.' -ForegroundColor DarkGray }
+    Write-Host '  Полный оригинальный отчёт: systeminfo.exe' -ForegroundColor DarkGray
+    Write-Host ""
+}
+function Show-ShelliumDirectory {
+    [CmdletBinding()]
+    param([string]$Path='.',[switch]$Force)
+    $items=@(Get-ChildItem -LiteralPath $Path -Force:$Force -ErrorAction Stop)
+    Write-Host ('  ФАЙЛЫ  /  ' + (ConvertTo-ShelliumSafeText $Path $false)) -ForegroundColor Cyan
+    foreach ($item in $items) {
+        $type=if ($item.PSIsContainer) {'DIR '} else {'FILE'}
+        $color=if ($item.PSIsContainer) {'Cyan'} else {'White'}
+        $name=ConvertTo-ShelliumSafeText $item.Name $false
+        $size=if ($item.PSIsContainer) {'-'} else { '{0:N0} B' -f $item.Length }
+        Write-Host ('  {0}  {1,14}  {2}' -f $type,$size,$name) -ForegroundColor $color
+    }
+    Write-Host ('  Всего: {0}' -f $items.Count) -ForegroundColor DarkGray
+}
+function Invoke-ShelliumCmd {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$Command)
+    # Explicit user-provided command only. No automatic fallback or retry.
+    $native=Join-Path ([Environment]::SystemDirectory) 'cmd.exe'
+    & $native /d /c $Command
+}
+function Open-ShelliumStudio {
+    [CmdletBinding()]
+    param()
+    Invoke-ShelliumData @('studio')
+}
+function Enable-ShelliumPresentation {
+    [CmdletBinding()]
+    param([switch]$NoAnimation)
+    $script:ProgressEnabled=-not $NoAnimation
+    if ($null -ne $script:SystemInfoHook) { return }
+    $conflict=Get-Command systeminfo -CommandType Alias,Function,Cmdlet -ErrorAction SilentlyContinue
+    if ($conflict) { Write-Warning 'Existing systeminfo command preserved. Use Show-ShelliumSystemInfo.'; return }
+    $body={
+        if ($args.Count -gt 0 -or $MyInvocation.PipelineLength -gt 1 -or [Console]::IsOutputRedirected) {
+            & (Join-Path ([Environment]::SystemDirectory) 'systeminfo.exe') @args
+            return
+        }
+        try { Show-ShelliumSystemInfo -ErrorAction Stop }
+        catch { Write-Warning 'Shellium summary unavailable; use systeminfo.exe for the original report.'; throw }
+    }
+    $hook=$script:Module.NewBoundScriptBlock($body)
+    Set-Item -LiteralPath 'Function:global:systeminfo' -Value $hook -ErrorAction Stop
+    $script:SystemInfoHook=$hook.ToString()
+}
+function Disable-ShelliumPresentation {
+    [CmdletBinding()]
+    param()
+    if ($null -eq $script:SystemInfoHook) { return }
+    $current=Get-Command systeminfo -CommandType Function -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($null -ne $current -and $current.ScriptBlock.ToString() -ceq $script:SystemInfoHook) {
+        Remove-Item -LiteralPath 'Function:global:systeminfo' -ErrorAction Stop
+    }
+    $script:SystemInfoHook=$null
+}
+
+$ExecutionContext.SessionState.Module.OnRemove = { try { Disable-ShelliumPresentation } finally { try { Disable-ShelliumKeys } finally { try { Disable-ShelliumFavoriteKey } finally { try { Disable-ShelliumSmart } finally { Disable-Shellium } } } } }
+Export-ModuleMember -Function Enable-Shellium, Disable-Shellium, Get-ShelliumSession, Update-ShelliumContext, Jump-Shellium, Save-ShelliumBookmark, Get-ShelliumFavorite, Invoke-ShelliumAlias, Enable-ShelliumSmart, Disable-ShelliumSmart, Get-ShelliumSmartStatus, Get-ShelliumHistoryStats, Measure-ShelliumPrompt, Enable-ShelliumContextProfile, Disable-ShelliumContextProfile, Get-ShelliumBookmark, Insert-ShelliumFavorite, Enable-ShelliumFavoriteKey, Disable-ShelliumFavoriteKey, Enable-ShelliumKeys, Disable-ShelliumKeys, Get-ShelliumKeys, Show-ShelliumSystemInfo, Show-ShelliumDirectory, Invoke-ShelliumCmd, Open-ShelliumStudio, Enable-ShelliumPresentation, Disable-ShelliumPresentation
