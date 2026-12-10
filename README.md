@@ -130,6 +130,8 @@ Update-ShelliumContext
 
 The workbench theme displays available live developer/system segments in PowerShell. Native CMD skips unsupported segments. Tool execution and full Git status are explicit only. See [Developer Context](docs/CONTEXT.md).
 
+Unified setup (PowerShell): ` .\installer\Setup-Workspace.ps1 -Action Plan -Shell PowerShell` then use `-Action Install` after reviewing the plan. Use `-Shell Cmd` for integrated CMD. Existing installed binaries from older versions must be removed/reinstalled first.
+
 ## Configuration
 
 Optional default file: `%LOCALAPPDATA%\Shellium\shellium.toml`. Shellium does not create it automatically. See [example](examples/shellium.toml). Missing default configuration uses built-in defaults; invalid configuration fails visibly. An explicit file must exist. Diagnostics return JSON with exit status 1 for invalid/unreadable configuration.

@@ -497,7 +497,7 @@ fn run(cli: Cli) -> Result<(String, bool), String> {
                         "powershell": {"supported": true, "skipped_segments": ps_skipped},
                         "cmd": {"supported": cmd_compatible, "reason": reason, "skipped_segments": cmd_skipped, "ascii_marker_only": true},
                         "preview_only": [],
-                        "powershell_dynamic": ["branch","project","ram","battery","admin","duration","exit_code"],
+                        "powershell_dynamic": ["branch","project","ram","battery","admin","duration","exit_code","native_exit","cpu"],
                     }))
                 }
                 ThemeCommand::Apply { name, ascii } => {

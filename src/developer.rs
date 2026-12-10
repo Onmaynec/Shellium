@@ -33,9 +33,9 @@ fn git_dir(root: &Path) -> Option<PathBuf> {
     if dot.is_dir() { return Some(dot); }
     let text = small_text(&dot)?;
     let path = PathBuf::from(text.trim().strip_prefix("gitdir: ")?);
-    let path = if path.is_absolute() { path } else { root.join(path) };
-    // Avoid probing explicit UNC or device paths from an untrusted worktree pointer.
+    // Reject explicit UNC/device pointers before joining a canonical local path.
     if cfg!(windows) && path.to_string_lossy().starts_with("\\\\") { return None; }
+    let path = if path.is_absolute() { path } else { root.join(path) };
     // Limit worktree indirection to the local filesystem. No commands are run.
     if path.is_dir() { Some(path) } else { None }
 }
@@ -211,7 +211,7 @@ impl Rules {
     pub fn parse(text: &str) -> Result<Self,String> {
         let r: Self = toml::from_str(text).map_err(|_|"invalid context rules TOML")?;
         if r.schema_version != 1 || r.rules.len()>32 || r.default.as_deref().is_some_and(|n|!crate::themes::valid_name(n))
-            || r.rules.iter().any(|rule| !MARKERS.iter().any(|(_,k)|*k==rule.kind) || !crate::themes::valid_name(&rule.profile)) {
+            || r.rules.iter().any(|rule| !MARKERS.iter().any(|(_,k)|*k==rule.kind.as_str()) || !crate::themes::valid_name(&rule.profile)) {
             return Err("invalid context rules".into());
         }
         Ok(r)

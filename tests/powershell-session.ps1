@@ -52,6 +52,20 @@ try {
     Assert-True ($rendered.Contains(([string][char]27 + '[38;2;'))) 'Custom RGB color missing.'
     Assert-True ($rendered.Contains([Environment]::MachineName)) 'Host segment missing.'
     Assert-True (-not $rendered.Contains([Environment]::NewLine)) 'Single-line layout failed.'
+    $project = Join-Path $temp 'project'
+    [IO.Directory]::CreateDirectory((Join-Path $project '.git')) | Out-Null
+    [IO.File]::WriteAllText((Join-Path $project 'Cargo.toml'),'[package]')
+    [IO.File]::WriteAllText((Join-Path $project '.git\HEAD'),'ref: refs/heads/demo')
+    Set-Location -LiteralPath $project
+    Enable-Shellium -BinaryPath $binary -Theme workbench -ConfigPath $cfg -Color Never
+    $global:LASTEXITCODE = 87
+    $contextPrompt = prompt
+    Assert-True ($contextPrompt.Contains('git:demo')) 'Live Git branch missing.'
+    Assert-True ($contextPrompt.Contains('rust')) 'Project type missing.'
+    Assert-True ($global:LASTEXITCODE -eq 87) 'Context provider changed LASTEXITCODE.'
+    [IO.File]::WriteAllText((Join-Path $project '.git\HEAD'),'ref: refs/heads/next')
+    Update-ShelliumContext
+    Assert-True ((prompt).Contains('git:next')) 'Context refresh failed.'
     Disable-Shellium
     Disable-Shellium
     Assert-True ((prompt) -eq 'ORIGINAL> ') 'Original prompt not restored.'

@@ -22,6 +22,8 @@ pub enum Segment {
     Admin,
     Duration,
     ExitCode,
+    NativeExit,
+    Cpu,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -96,8 +98,8 @@ impl ThemeSpec {
         {
             return Err("invalid separator or marker".into());
         }
-        if self.segments.is_empty() || self.segments.len() > 12 || !self.segments.contains(&Segment::Directory) {
-            return Err("theme needs 1–12 segments including directory".into());
+        if self.segments.is_empty() || self.segments.len() > 14 || !self.segments.contains(&Segment::Directory) {
+            return Err("theme needs 1–14 segments including directory".into());
         }
         for (i, segment) in self.segments.iter().enumerate() {
             if self.segments[..i].contains(segment) {
@@ -181,7 +183,9 @@ pub fn preview(spec: &ThemeSpec, ctx: Context<'_>, color: bool, ascii: bool) -> 
             Segment::Battery => (Some("BAT 80%"), 2),
             Segment::Admin => (Some("ADMIN"), 2),
             Segment::Duration => (Some("42 ms"), 2),
-            Segment::ExitCode => (Some("exit 0"), 2),
+            Segment::ExitCode => (Some("ok"), 2),
+            Segment::NativeExit => (Some("native 0"), 2),
+            Segment::Cpu => (Some("CPU 12%"), 2),
         };
         if let Some(value) = value {
             pieces.push(paint(&sanitize(value, ascii), &codes[index], color));

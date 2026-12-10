@@ -21,7 +21,8 @@ function Get-ShelliumCachedData {
             if ($ExecutionContext.SessionState.Path.CurrentLocation.Provider.Name -ne 'FileSystem' -or $Directory.StartsWith('\\')) { return }
             $raw = & $State.Binary context inspect --path $Directory --json 2>$null
         } else {
-            $raw = & $State.Binary system --json 2>$null
+            if ($State.Spec.segments -contains 'cpu') { $raw = & $State.Binary system --cpu --json 2>$null }
+            else { $raw = & $State.Binary system --json 2>$null }
         }
         if ($LASTEXITCODE -eq 0) { $value = ($raw -join [Environment]::NewLine) | ConvertFrom-Json -ErrorAction Stop }
     } catch {
@@ -74,6 +75,7 @@ function Test-ShelliumOwnership {
 }
 $script:PromptBody = {
     $previousSuccess = $?
+    $previousNative = $global:LASTEXITCODE
     try {
         $state = $script:Session
         if ($null -eq $state) { return 'PS > ' }
@@ -85,7 +87,7 @@ $script:PromptBody = {
         if ($spec.segments -contains 'branch' -or $spec.segments -contains 'project') {
             $context = Get-ShelliumCachedData $state 'context' $directory
         }
-        if ($spec.segments -contains 'ram' -or $spec.segments -contains 'battery' -or $spec.segments -contains 'admin') {
+        if ($spec.segments -contains 'ram' -or $spec.segments -contains 'battery' -or $spec.segments -contains 'admin' -or $spec.segments -contains 'cpu') {
             $system = Get-ShelliumCachedData $state 'system' $directory
         }
         foreach ($segment in $spec.segments) {
@@ -114,6 +116,8 @@ $script:PromptBody = {
                     }
                 }
                 'exit_code' { $value = if ($previousSuccess) { 'ok' } else { 'failed' } }
+                'native_exit' { if ($null -ne $previousNative) { $value = 'native ' + $previousNative } }
+                'cpu' { if ($null -ne $system.cpu_percent) { $value = 'CPU {0:N0}%' -f $system.cpu_percent } }
             }
             if ($null -eq $value -or $value -eq '') { continue }
             $safe = ConvertTo-ShelliumSafeText -Text $value -Ascii $state.Ascii
@@ -176,7 +180,7 @@ function Enable-Shellium {
             $resolved.layout -cnotin @('single_line','multi_line') -or
             @($resolved.codes).Count -ne 3 -or
             @($resolved.segments).Count -lt 1 -or
-            @($resolved.segments).Count -gt 12 -or
+            @($resolved.segments).Count -gt 14 -or
             $resolved.marker -isnot [string] -or $resolved.separator -isnot [string]) {
             throw 'Incompatible Shellium CLI response.'
         }
@@ -186,7 +190,7 @@ function Enable-Shellium {
             }
         }
         foreach ($segment in $resolved.segments) {
-            if ($segment -cnotin @('user','directory','time','date','host','branch','project','ram','battery','admin','duration','exit_code')) { throw 'Invalid segment response.' }
+            if ($segment -cnotin @('user','directory','time','date','host','branch','project','ram','battery','admin','duration','exit_code','native_exit','cpu')) { throw 'Invalid segment response.' }
         }
         foreach ($literal in @($resolved.marker,$resolved.separator)) {
             if ($literal.Length -gt 32 -or $literal -match '[\p{Cc}\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]') {

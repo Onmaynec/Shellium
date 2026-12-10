@@ -11,3 +11,9 @@ system [--cpu] [--json] exposes local available threads, physical RAM, battery p
 PowerShell workbench theme: branch, project, RAM, battery, elevation, last history duration and a best-effort success indicator. Context cache expires after 3s or directory change; system cache after 10s; Update-ShelliumContext clears both. Native processes run only on cache miss for requested segments, not every prompt. No numeric exit status guarantee: PowerShell's $? can be affected by host invocation and history timestamps are not precise execution telemetry. Native LASTEXITCODE is preserved around probes. Unavailable segments are omitted. CPU is not sampled inside prompt. CMD remains limited to native path/date/time.
 
 context profile --rules FILE [--path DIRECTORY] returns the first matching project-kind profile recommendation, or a default if configured. See examples/context-rules.toml. Profiles must already exist. This command does not change the active profile; apply explicitly via profile switch. No automatic context switching yet.
+
+Optional native_exit displays the most recent native process exit code (which can be stale after a PowerShell command). Optional cpu samples over 120ms on the system cache miss and is omitted from Workbench by default to avoid that delay. The maximum is 14 unique segments.
+
+## Unified workspace setup
+
+Run installer/Setup-Workspace.ps1 -Action Plan -Shell PowerShell (or Cmd). Install explicitly configures the adapter, a new Terminal fragment, the active prompt theme and startup if absent. It preserves existing startup configuration and refuses an existing fragment or mismatched installed binary. Operations are not transactional; inspect status if interrupted. The prompt theme and startup selection are shared across shells. Cmd uses the integrated launcher; PowerShell uses its normal installed profile. Reopen Windows Terminal after setup. No automatic upgrades or default-profile changes.

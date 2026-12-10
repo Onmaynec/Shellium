@@ -5,8 +5,9 @@
 - Bounded filesystem project discovery, nested repository branch and detached HEAD detection.
 - Explicit tool availability/version probes, opt-in tracked Git status, and project-to-profile recommendations.
 - Native Windows RAM, battery, elevation and optional sampled CPU snapshot.
-- Workbench theme and six additional configurable segments; live Git branch support.
+- Workbench theme and eight additional configurable segments; live Git branch support.
 - PowerShell caches project/system data per session, with manual refresh. Command duration uses history timestamps; exit indicator is best-effort PowerShell success, not a numeric native exit code.
+- Optional native exit code and sampled CPU segment; unified explicit workspace setup for CMD and PowerShell.
 - CMD retains native subset. No background service, WMI or automatic version probes.
 
 ## v0.3.0 — Terminal Appearance & Personalization
