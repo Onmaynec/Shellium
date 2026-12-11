@@ -1,6 +1,6 @@
 [package]
 name = "shellium"
-version = "0.6.4"
+version = "0.6.5"
 edition = "2021"
 description = "Windows shell customization framework"
 repository = "https://github.com/Onmaynec/Shellium"

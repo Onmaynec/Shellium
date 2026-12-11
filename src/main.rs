@@ -32,6 +32,12 @@ struct Cli {
 enum Command {
     /// Open the interactive terminal configuration studio.
     Studio { #[arg(long, value_enum, default_value = "auto")] color: Color, #[arg(long)] classic: bool },
+    /// Search the local command catalog.
+    Palette { #[arg(default_value = "")] query: String, #[arg(long)] json: bool },
+    /// Inspect a command's shell signature without executing it.
+    Route { #[command(subcommand)] command: RouteCommand },
+    /// Show a live local system dashboard.
+    Monitor { #[arg(long, value_enum, default_value = "auto")] color: Color, #[arg(long)] once: bool },
     /// Explicit, fixed cross-shell recipes.
     Bridge { #[command(subcommand)] command: BridgeCommand },
     /// Manage persistent presentation preferences.
@@ -77,6 +83,10 @@ enum Command {
     },
 }
 
+#[derive(Subcommand)]
+enum RouteCommand {
+    Inspect { #[arg(long,value_enum)] shell: shellium::routing::Shell, #[arg(last=true)] line: String },
+}
 #[derive(Subcommand)]
 enum BridgeCommand {
     Plan { recipe: shellium::bridge::Recipe },
@@ -293,6 +303,19 @@ fn run(cli: Cli) -> Result<(String, bool), String> {
     let profile = cli.profile.as_deref();
     match cli.command {
         Command::Studio { color, classic } => { if classic { shellium::studio::interactive(path,color_enabled(color))?; } else { shellium::tui::interactive(path,color_enabled(color))?; } Ok((String::new(),true)) }
+        Command::Palette {query,json}=>{
+            let entries=shellium::palette::search(&query);
+            let result=if json{ascii_json(&serde_json::to_value(entries).map_err(|_|"cannot serialize palette")?)}else{entries.iter().map(|e|format!("{} — {}",e.title,e.command)).collect::<Vec<_>>().join("\n")};
+            Ok((result,true))
+        }
+        Command::Route {command:RouteCommand::Inspect{shell,line}}=>{
+            Ok((ascii_json(&serde_json::to_value(shellium::routing::inspect(&line,shell)).map_err(|_|"cannot serialize route hint")?),true))
+        }
+        Command::Monitor {color,once}=>{
+            if once || !io::stdin().is_terminal() || !io::stdout().is_terminal(){
+                Ok((ascii_json(&serde_json::to_value(system::snapshot(true)).map_err(|_|"cannot serialize snapshot")?),true))
+            }else{shellium::tui::monitor(color_enabled(color))?;Ok((String::new(),true))}
+        }
         Command::Bridge { command } => {
             match command {
                 BridgeCommand::Plan {recipe}=>Ok((ascii_json(&serde_json::to_value(shellium::bridge::plan(recipe)).map_err(|_|"cannot serialize bridge plan")?),true)),
