@@ -274,7 +274,9 @@ fn monitor_panel(color:bool)->Result<(),String>{
     let mut snapshot=crate::system::snapshot(true);
     let mut paused=false;
     let mut last=std::time::Instant::now();
+    let mut dirty=true;
     loop{
+        if dirty {
         if let Some((w,_))=size_ok(&mut out,color).map_err(err)?{
             heading(&mut out,"Системный монитор • пробел пауза • R обновить • Esc назад",color,w).map_err(err)?;
             row(&mut out,3,&format!("  CPU  {}",percent(snapshot.cpu_percent)),color,false,w).map_err(err)?;
@@ -289,15 +291,18 @@ fn monitor_panel(color:bool)->Result<(),String>{
             row(&mut out,13,if paused{"  Обновление остановлено"}else{"  Обновление примерно раз в секунду; данные локальные"},color,false,w).map_err(err)?;
             out.flush().map_err(err)?;
         }
+        dirty=false;
+        }
         if event::poll(std::time::Duration::from_millis(200)).map_err(err)?{
             let e=event::read().map_err(err)?;
+            if matches!(e,Event::Resize(_, _)){dirty=true;}
             if let Event::Key(k)=e{
                 if k.kind==KeyEventKind::Release{continue;}
                 if quit(k){return Ok(());}
-                match k.code{KeyCode::Char(' ')=>paused = !paused,KeyCode::Char('r'|'R')=>{snapshot=crate::system::snapshot(true);last=std::time::Instant::now();},_=>{}}
+                match k.code{KeyCode::Char(' ')=>{paused = !paused;dirty=true;},KeyCode::Char('r'|'R')=>{snapshot=crate::system::snapshot(true);last=std::time::Instant::now();dirty=true;},_=>{}}
             }
         }
-        if !paused&&last.elapsed()>=std::time::Duration::from_secs(1){snapshot=crate::system::snapshot(true);last=std::time::Instant::now();}
+        if !paused&&last.elapsed()>=std::time::Duration::from_secs(1){snapshot=crate::system::snapshot(true);last=std::time::Instant::now();dirty=true;}
     }
 }
 pub fn monitor(color:bool)->Result<(),String>{

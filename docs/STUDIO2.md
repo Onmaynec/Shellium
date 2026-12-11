@@ -13,3 +13,5 @@ Show-ShelliumVolumes [-AsObject] renders local fixed disks with free capacity an
 Installer: Manage-Shellium.ps1 -Action Upgrade -Shell PowerShell (or Cmd) replaces only changed managed payload files, not the profile or shortcut. Requires an intact installed state and matching manifest, prechecks the source and retains backups before writes. Same payload is a no-op. On a caught failure it attempts rollback of already replaced files; a process interruption or rollback failure needs manual recovery from installation-backups/upgrade-*. Close other shells before upgrading. Use Uninstall/Install for older activation blocks that need replacement. No automatic update/download; build first. No registry or execution policy edits. This is not a crash-atomic transaction.
 
 Keyboard interaction and visual rendering need manual Windows acceptance. CI covers pure RGB calculation, legacy visual migration, fixed bridge plans, native bridge smoke test, routing invariants and no-op/conflict upgrade.
+
+0.6.5 adds F2 command search, system monitor, profile activation and Tab modes. See [Unified Experience](UNIFIED.md).

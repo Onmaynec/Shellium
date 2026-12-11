@@ -9,3 +9,5 @@ Show-ShelliumTree -Depth 2 -Limit 200 [-Path PATH] [-Force] [-AsObject] отоб
 Полноэкранный TUI, графические эффекты для произвольных команд, глобальная обработка ошибок и автоматическая маршрутизация CMD/PowerShell не включены. Studio остаётся номерным меню. В Windows Terminal управление внешним видом выполняется имеющимися профилями. Интерактивные клавиши и отображение анимации требуют ручной проверки. Обновление установленного payload — через Uninstall/Install после закрытия старых сеансов.
 
 0.6.4 adds the keys setting and Studio 2.0. See [Studio 2.0](STUDIO2.md).
+
+0.6.5 adds the tab setting (smart, complete, native). See [Unified Experience](UNIFIED.md).

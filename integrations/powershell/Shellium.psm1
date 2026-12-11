@@ -902,7 +902,9 @@ function Get-ShelliumKeyPreferences {
 function Find-ShelliumCommand {
     [CmdletBinding()]
     param([string]$Query='')
-    $raw=Invoke-ShelliumData @('palette',$Query,'--json')
+    $arguments=@('palette','--json')
+    if ($Query) { $arguments+=@('--',$Query) }
+    $raw=Invoke-ShelliumData $arguments
     ($raw -join [Environment]::NewLine)|ConvertFrom-Json -ErrorAction Stop
 }
 function Get-ShelliumShellHint {

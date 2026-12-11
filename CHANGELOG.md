@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.6.5 — Unified Experience & Intelligent Routing
+
+- Searchable bilingual command catalog, F2 palette, live local system monitor.
+- Conservative read-only shell signature inspection and explicit recipe hints.
+- Full-screen profile list and confirmed activation.
+- Persistent smart/complete/native Tab modes and explicit error report.
+- Reduced monitor repaint frequency, backwards-compatible visual settings and regression tests.
+
 ## v0.6.4 — Studio 2.0 & Universal Shell
 
 - Full-screen dashboard, live RGB editor with safe save-as and activation, visual settings and help.
