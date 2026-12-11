@@ -14,6 +14,8 @@ const MENU:&[(&str,&str)]=&[
  ("Быстрая настройка","Выбор темы и приветствия"),
  ("Визуальные настройки","Стиль, анимация, маршрутизация и клавиши"),
  ("Справка","Команды и управление"),
+ ("Палитра команд","Поиск по названию и команде"),
+ ("Системный монитор","CPU, RAM, питание и архитектура"),
  ("Выход","Возвращение в терминал"),
 ];
 
@@ -218,6 +220,131 @@ fn visual(config:Option<&Path>,color:bool)->Result<(),String>{
         }
     }
 }
+
+fn command_palette(color:bool)->Result<(),String>{
+    let mut out=io::stdout();
+    let mut query=String::new();
+    let mut index=0usize;
+    let mut detail=false;
+    loop{
+        let entries=crate::palette::search(&query);
+        if index>=entries.len(){index=entries.len().saturating_sub(1);}
+        if let Some((w,h))=size_ok(&mut out,color).map_err(err)?{
+            heading(&mut out,"Палитра • ввод поиска • ↑↓ • Enter подробности • Esc назад",color,w).map_err(err)?;
+            row(&mut out,3,&format!("  Поиск: {query}_"),color,true,w).map_err(err)?;
+            if detail {
+                if let Some(e)=entries.get(index){
+                    row(&mut out,6,e.title,color,false,w).map_err(err)?;
+                    row(&mut out,8,e.command,color,true,w).map_err(err)?;
+                    row(&mut out,11,"Команда показана как текст. Выполните её сами.",color,false,w).map_err(err)?;
+                    row(&mut out,13,"Esc — вернуться к поиску",color,false,w).map_err(err)?;
+                }
+            }else{
+                let visible=(h-8) as usize;
+                let start=index.saturating_sub(visible.saturating_sub(1));
+                for (i,e) in entries.iter().enumerate().skip(start).take(visible){
+                    row(&mut out,5+(i-start) as u16,&format!("{} {} | {}",if i==index{">"}else{" "},e.title,e.command),color,i==index,w).map_err(err)?;
+                }
+                row(&mut out,h-2,&format!("Найдено: {}",entries.len()),color,false,w).map_err(err)?;
+            }
+            out.flush().map_err(err)?;
+        }
+        let k=next_key().map_err(err)?;
+        if k.code==KeyCode::Char('c')&&k.modifiers.contains(KeyModifiers::CONTROL){return Ok(());}
+        if detail {if k.code==KeyCode::Esc{detail=false;}continue;}
+        match k.code{
+            KeyCode::Esc=>return Ok(()),
+            KeyCode::Up if !entries.is_empty()=>index=step(index,entries.len(),false),
+            KeyCode::Down if !entries.is_empty()=>index=step(index,entries.len(),true),
+            KeyCode::Enter if !entries.is_empty()=>detail=true,
+            KeyCode::Backspace=>{query.pop();index=0;},
+            KeyCode::Char(c) if !k.modifiers.intersects(KeyModifiers::CONTROL|KeyModifiers::ALT)&&!themes::unsafe_char(c)&&query.chars().count()<100=>{query.push(c);index=0;},
+            _=>{}
+        }
+    }
+}
+fn percent(used:Option<f64>)->String{
+    match used.filter(|x|x.is_finite()){
+        Some(p)=>{let p=p.clamp(0.,100.);let n=(p/5.).round() as usize;format!("[{}{}] {:5.1}%","█".repeat(n),"░".repeat(20-n),p)},
+        None=>"нет данных".into(),
+    }
+}
+fn monitor_panel(color:bool)->Result<(),String>{
+    let mut out=io::stdout();
+    let mut snapshot=crate::system::snapshot(true);
+    let mut paused=false;
+    let mut last=std::time::Instant::now();
+    loop{
+        if let Some((w,_))=size_ok(&mut out,color).map_err(err)?{
+            heading(&mut out,"Системный монитор • пробел пауза • R обновить • Esc назад",color,w).map_err(err)?;
+            row(&mut out,3,&format!("  CPU  {}",percent(snapshot.cpu_percent)),color,false,w).map_err(err)?;
+            let used=snapshot.ram_total_bytes.zip(snapshot.ram_available_bytes).filter(|(t,_)|*t>0).map(|(t,a)|100.*t.saturating_sub(a) as f64/t as f64);
+            row(&mut out,5,&format!("  RAM  {}",percent(used)),color,false,w).map_err(err)?;
+            if let Some((t,a))=snapshot.ram_total_bytes.zip(snapshot.ram_available_bytes){
+                row(&mut out,6,&format!("  {:.2} / {:.2} GiB",t.saturating_sub(a) as f64/1073741824.,t as f64/1073741824.),color,false,w).map_err(err)?;
+            }
+            row(&mut out,8,&format!("  Батарея: {}",snapshot.battery_percent.map_or("нет данных".into(),|p|format!("{p}%"))),color,false,w).map_err(err)?;
+            row(&mut out,9,&format!("  Питание: {}",match snapshot.ac_connected{Some(true)=>"сеть",Some(false)=>"батарея",None=>"нет данных"}),color,false,w).map_err(err)?;
+            row(&mut out,11,&format!("  {} / {} / потоки: {:?}",snapshot.platform,snapshot.architecture,snapshot.available_threads),color,false,w).map_err(err)?;
+            row(&mut out,13,if paused{"  Обновление остановлено"}else{"  Обновление примерно раз в секунду; данные локальные"},color,false,w).map_err(err)?;
+            out.flush().map_err(err)?;
+        }
+        if event::poll(std::time::Duration::from_millis(200)).map_err(err)?{
+            let e=event::read().map_err(err)?;
+            if let Event::Key(k)=e{
+                if k.kind==KeyEventKind::Release{continue;}
+                if quit(k){return Ok(());}
+                match k.code{KeyCode::Char(' ')=>paused = !paused,KeyCode::Char('r'|'R')=>{snapshot=crate::system::snapshot(true);last=std::time::Instant::now();},_=>{}}
+            }
+        }
+        if !paused&&last.elapsed()>=std::time::Duration::from_secs(1){snapshot=crate::system::snapshot(true);last=std::time::Instant::now();}
+    }
+}
+pub fn monitor(color:bool)->Result<(),String>{
+    let _guard=Screen::enter().map_err(err)?;
+    monitor_panel(color)
+}
+fn profiles_panel(store:&Store,color:bool)->Result<bool,String>{
+    let mut out=io::stdout();
+    let mut index=0usize;
+    let mut confirm:Option<String>=None;
+    let mut message=String::new();
+    loop{
+        let names=store.list("profiles")?;
+        if index>=names.len(){index=names.len().saturating_sub(1);}
+        if let Some((w,h))=size_ok(&mut out,color).map_err(err)?{
+            heading(&mut out,"Профили • ↑↓ выбор • Enter активация • Esc назад",color,w).map_err(err)?;
+            let active=store.selection()?.map(|p|p.theme).unwrap_or_else(||"default".into());
+            row(&mut out,3,&format!("  Активная тема: {active}"),color,false,w).map_err(err)?;
+            let visible=(h-9) as usize;
+            let start=index.saturating_sub(visible.saturating_sub(1));
+            for (i,name) in names.iter().enumerate().skip(start).take(visible){
+                row(&mut out,5+(i-start) as u16,&format!("  {} {name}",if i==index{">"}else{" "}),color,i==index,w).map_err(err)?;
+            }
+            let footer=confirm.as_ref().map_or("N — создать профиль в классическом редакторе".into(),|name|format!("Enter — активировать {name}; Esc — отменить"));
+            row(&mut out,h-3,&footer,color,false,w).map_err(err)?;
+            row(&mut out,h-2,&message,color,false,w).map_err(err)?;
+            out.flush().map_err(err)?;
+        }
+        let k=next_key().map_err(err)?;
+        if k.code==KeyCode::Char('c')&&k.modifiers.contains(KeyModifiers::CONTROL){return Ok(false);}
+        let (w,h)=terminal::size().map_err(err)?;
+        if (w<62||h<20)&&k.code!=KeyCode::Esc{continue;}
+        if let Some(name)=confirm.as_ref(){
+            match k.code{KeyCode::Esc=>confirm=None,KeyCode::Enter=>{let p=store.profile(name)?;store.select(&p)?;message="Активировано. Перезапустите оболочку.".into();confirm=None;},_=>{}}
+            continue;
+        }
+        match k.code{
+            KeyCode::Esc=>return Ok(false),
+            KeyCode::Up if !names.is_empty()=>index=step(index,names.len(),false),
+            KeyCode::Down if !names.is_empty()=>index=step(index,names.len(),true),
+            KeyCode::Enter=>confirm=names.get(index).cloned(),
+            KeyCode::Char('n'|'N')=>return Ok(true),
+            _=>{}
+        }
+    }
+}
+
 fn help(color:bool)->Result<(),String>{
     let mut out=io::stdout();
     loop{
@@ -244,8 +371,8 @@ pub fn interactive(config:Option<&Path>,color:bool)->Result<(),String>{
                 for (i,(title,_)) in MENU.iter().enumerate(){
                     row(&mut out,3+i as u16,&format!("  {} {title}",if i==index{">"}else{" "}),color,i==index,w).map_err(err)?;
                 }
-                row(&mut out,16,MENU[index].1,color,false,w).map_err(err)?;
-                row(&mut out,18,"  F1 — справка   |   Ctrl+C — выход",color,false,w).map_err(err)?;
+                row(&mut out,17,MENU[index].1,color,false,w).map_err(err)?;
+                row(&mut out,18,"  F1 — справка | F2 — поиск | Ctrl+C — выход",color,false,w).map_err(err)?;
                 out.flush().map_err(err)?;
             }
             let k=next_key().map_err(err)?;
@@ -253,7 +380,8 @@ pub fn interactive(config:Option<&Path>,color:bool)->Result<(),String>{
             match k.code{
                 KeyCode::Up=>index=step(index,MENU.len(),false),KeyCode::Down=>index=step(index,MENU.len(),true),
                 KeyCode::F(1)=>help(color)?,
-                KeyCode::Enter=>match index{0=>editor(&store,color)?,8=>visual(config,color)?,9=>help(color)?,10=>return Ok(()),_=>break},
+                KeyCode::F(2)=>command_palette(color)?,
+                KeyCode::Enter=>match index{0=>editor(&store,color)?,3=>{if profiles_panel(&store,color)?{break;}},8=>visual(config,color)?,9=>help(color)?,10=>command_palette(color)?,11=>monitor_panel(color)?,12=>return Ok(()),_=>break},
                 _=>{}
             }
         }
