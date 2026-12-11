@@ -9,10 +9,11 @@ fn visual_cli_roundtrip_and_studio(){
     let default=Visual::load(Some(&cfg)).unwrap();
     assert_eq!(default.style,Style::Modern);
     assert!(!root.join("visual.toml").exists());
-    assert!(run(&["visual","set","--style","mono","--animation","false","--routing","false","--keys","false"]).status.success());
+    assert!(run(&["visual","set","--style","mono","--animation","false","--routing","false","--keys","false","--tab","native"]).status.success());
     let saved=Visual::load(Some(&cfg)).unwrap();
     assert_eq!(saved.style,Style::Mono);
     assert!(!saved.animation && !saved.routing && !saved.keys);
+    assert_eq!(saved.tab,shellium::visual::TabMode::Native);
     let before=fs::read(root.join("visual.toml")).unwrap();
     let mut out=Vec::new();
     studio::run(Cursor::new(b"9\n1\n4\n0\n0\n"),&mut out,Some(&cfg),false).unwrap();

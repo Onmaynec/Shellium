@@ -100,6 +100,7 @@ enum VisualCommand {
         #[arg(long)] animation: Option<bool>,
         #[arg(long)] routing: Option<bool>,
         #[arg(long)] keys: Option<bool>,
+        #[arg(long,value_enum)] tab: Option<shellium::visual::TabMode>,
     },
     Reset,
 }
@@ -326,12 +327,13 @@ fn run(cli: Cli) -> Result<(String, bool), String> {
             use shellium::visual::Visual;
             let result=match command {
                 VisualCommand::Show=>Visual::load(path)?,
-                VisualCommand::Set {style,animation,routing,keys}=>{
+                VisualCommand::Set {style,animation,routing,keys,tab}=>{
                     let mut v=Visual::load(path)?;
                     if let Some(s)=style{v.style=s;}
                     if let Some(a)=animation{v.animation=a;}
                     if let Some(r)=routing{v.routing=r;}
                     if let Some(k)=keys{v.keys=k;}
+                    if let Some(t)=tab{v.tab=t;}
                     v.save(path)?;
                     v
                 },

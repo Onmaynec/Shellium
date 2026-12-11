@@ -200,7 +200,7 @@ fn visual(config:Option<&Path>,color:bool)->Result<(),String>{
     loop{
         if let Some((w,_))=size_ok(&mut out,color).map_err(err)?{
             heading(&mut out,"Оформление • ↑↓ выбор • Enter/пробел изменение",color,w).map_err(err)?;
-            let entries=[format!("Стиль: {:?}",v.style),format!("Анимация: {}",v.animation),format!("Маршрутизация: {}",v.routing),format!("Горячие клавиши: {}",v.keys),"Сохранить".into()];
+            let entries=[format!("Стиль: {:?}",v.style),format!("Анимация: {}",v.animation),format!("Маршрутизация: {}",v.routing),format!("Горячие клавиши: {}",v.keys),format!("Tab: {:?}",v.tab),"Сохранить".into()];
             for (i,item) in entries.iter().enumerate(){row(&mut out,3+i as u16,&format!("  {} {item}",if i==index{">"}else{" "}),color,i==index,w).map_err(err)?;}
             row(&mut out,10,if confirm{"Enter — записать настройки, Esc — отмена"}else{"Esc — выйти без сохранения"},color,false,w).map_err(err)?;
             row(&mut out,12,&message,color,false,w).map_err(err)?;
@@ -215,8 +215,8 @@ fn visual(config:Option<&Path>,color:bool)->Result<(),String>{
             continue;
         }
         match k.code{
-            KeyCode::Esc=>return Ok(()),KeyCode::Up=>index=step(index,5,false),KeyCode::Down=>index=step(index,5,true),
-            KeyCode::Enter|KeyCode::Char(' ')=>match index{0=>v.style=match v.style{Style::Modern=>Style::Minimal,Style::Minimal=>Style::Mono,Style::Mono=>Style::Modern},1=>v.animation = !v.animation,2=>v.routing = !v.routing,3=>v.keys = !v.keys,_=>confirm=true},_=>{}
+            KeyCode::Esc=>return Ok(()),KeyCode::Up=>index=step(index,6,false),KeyCode::Down=>index=step(index,6,true),
+            KeyCode::Enter|KeyCode::Char(' ')=>match index{0=>v.style=match v.style{Style::Modern=>Style::Minimal,Style::Minimal=>Style::Mono,Style::Mono=>Style::Modern},1=>v.animation = !v.animation,2=>v.routing = !v.routing,3=>v.keys = !v.keys,4=>v.tab=match v.tab{crate::visual::TabMode::Smart=>crate::visual::TabMode::Complete,crate::visual::TabMode::Complete=>crate::visual::TabMode::Native,crate::visual::TabMode::Native=>crate::visual::TabMode::Smart},_=>confirm=true},_=>{}
         }
     }
 }

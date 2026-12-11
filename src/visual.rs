@@ -7,6 +7,10 @@ use std::{fs,path::{Path,PathBuf}};
 #[serde(rename_all="lowercase")]
 pub enum Style { Modern, Minimal, Mono }
 
+#[derive(Debug,Default,Clone,Copy,PartialEq,Eq,Serialize,Deserialize,clap::ValueEnum)]
+#[serde(rename_all="lowercase")]
+pub enum TabMode { #[default] Smart, Complete, Native }
+
 #[derive(Debug,Clone,Serialize,Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Visual {
@@ -16,10 +20,12 @@ pub struct Visual {
     pub routing:bool,
     #[serde(default = "default_keys")]
     pub keys:bool,
+    #[serde(default)]
+    pub tab:TabMode,
 }
 fn default_keys()->bool{true}
 impl Default for Visual {
-    fn default()->Self{Self{schema_version:1,style:Style::Modern,animation:true,routing:true,keys:true}}
+    fn default()->Self{Self{schema_version:1,style:Style::Modern,animation:true,routing:true,keys:true,tab:TabMode::Smart}}
 }
 fn path(config_path:Option<&Path>)->Result<PathBuf,String>{
     let p=config_path.map(Path::to_path_buf).or_else(config::default_path).ok_or("no configuration root")?;

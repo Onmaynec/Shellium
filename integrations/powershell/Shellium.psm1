@@ -508,7 +508,7 @@ $script:ProgressEnabled = $true
 
 function Enable-ShelliumKeys {
     [CmdletBinding()]
-    param()
+    param([ValidateSet('smart','complete','native')][string]$TabMode='smart')
     if ($script:ExperienceKeys.Count) { return }
     if (-not (Get-Module PSReadLine)) { Write-Warning 'PSReadLine is not loaded.'; return }
     $get = Get-Command PSReadLine\Get-PSReadLineKeyHandler -ErrorAction Stop
@@ -524,15 +524,19 @@ function Enable-ShelliumKeys {
         @{Chord='Ctrl+r'; Target='ReverseSearchHistory'; Allowed=@('ReverseSearchHistory')}
     )
     foreach ($plan in $plans) {
+        if ($plan.Chord -eq 'Tab') {
+            if ($TabMode -eq 'native') { continue }
+            if ($TabMode -eq 'complete') { $plan.Target='TabCompleteNext' }
+        }
         if ($available -notcontains $plan.Target) { continue }
         $old = @(PSReadLine\Get-PSReadLineKeyHandler -Chord $plan.Chord -ErrorAction SilentlyContinue | Where-Object { $_.Function -and $_.Function -ne 'Unbound' })
         if ($old.Count -gt 1 -or ($old.Count -eq 1 -and $plan.Allowed -notcontains $old[0].Function)) {
             Write-Warning "Shellium preserved custom key $($plan.Chord)."; continue
         }
         $before = if ($old.Count) { [string]$old[0].Function } else { $null }
-        if ($before -eq $plan.Target -and $plan.Chord -ne 'Tab') { continue }
+        if ($before -eq $plan.Target -and ($plan.Chord -ne 'Tab' -or $TabMode -ne 'smart')) { continue }
         $applied=$plan.Target
-        if ($plan.Chord -eq 'Tab') {
+        if ($plan.Chord -eq 'Tab' -and $TabMode -eq 'smart') {
             $applied='ShelliumTab_'+[guid]::NewGuid().ToString('N')
             $handler={
                 param($key,$arg)
@@ -671,7 +675,7 @@ function Set-ShelliumPresentationStyle {
 function Get-ShelliumPresentationStatus {
     [CmdletBinding()]
     param()
-    [pscustomobject]@{ Style=$script:PresentationStyle; Animation=$script:ProgressEnabled; Active=$script:PresentationActive; Routing=[bool]$script:RoutingBinding; Commands=@('systeminfo','ipconfig','tasklist','dir'); Version='0.6.4' }
+    [pscustomobject]@{ Style=$script:PresentationStyle; Animation=$script:ProgressEnabled; Active=$script:PresentationActive; Routing=[bool]$script:RoutingBinding; Commands=@('systeminfo','ipconfig','tasklist','dir'); Version='0.6.5' }
 }
 function Write-ShelliumPaint {
     param([string]$Text,[ConsoleColor]$Color='White',[switch]$NoNewline)
@@ -892,8 +896,37 @@ function Get-ShelliumKeyPreferences {
     param()
     $raw=Invoke-ShelliumData @('visual','show')
     $v=($raw -join [Environment]::NewLine)|ConvertFrom-Json -ErrorAction Stop
-    [pscustomobject]@{ Enabled=$v.keys; Routing=$v.routing; EditorKeys=@($script:ExperienceKeys|ForEach-Object Chord); RoutingActive=[bool]$script:RoutingBinding }
+    [pscustomobject]@{ Enabled=$v.keys; Tab=$v.tab; Routing=$v.routing; EditorKeys=@($script:ExperienceKeys|ForEach-Object Chord); RoutingActive=[bool]$script:RoutingBinding }
 }
+
+function Find-ShelliumCommand {
+    [CmdletBinding()]
+    param([string]$Query='')
+    $raw=Invoke-ShelliumData @('palette',$Query,'--json')
+    ($raw -join [Environment]::NewLine)|ConvertFrom-Json -ErrorAction Stop
+}
+function Get-ShelliumShellHint {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$Line,[ValidateSet('powershell','cmd')][string]$Shell='powershell')
+    # CLI input is data; do not invoke the inspected text.
+    $raw=Invoke-ShelliumData @('route','inspect','--shell',$Shell,'--',$Line)
+    ($raw -join [Environment]::NewLine)|ConvertFrom-Json -ErrorAction Stop
+}
+function Show-ShelliumError {
+    [CmdletBinding()]
+    param([System.Management.Automation.ErrorRecord]$Record)
+    if (-not $Record) {
+        if ($global:Error.Count -eq 0) { Write-ShelliumPaint '  Нет сохранённых ошибок.' DarkGray; return }
+        $Record=$global:Error[0]
+    }
+    Write-ShelliumTitle 'ПОСЛЕДНЯЯ ОШИБКА'
+    Write-ShelliumPaint ('  '+(ConvertTo-ShelliumSafeText $Record.Exception.Message $false)) Red
+    Write-ShelliumLabel 'Категория' $Record.CategoryInfo.Category
+    Write-ShelliumLabel 'Идентификатор' $Record.FullyQualifiedErrorId
+    if ($Record.InvocationInfo.MyCommand) { Write-ShelliumLabel 'Команда' $Record.InvocationInfo.MyCommand.Name }
+    Write-ShelliumPaint '  Исходная запись: $Error[0]' DarkGray
+}
+
 function Resolve-ShelliumPresentationCommand {
     [CmdletBinding()]
     param([AllowEmptyString()][string]$Line)
@@ -966,7 +999,11 @@ function Enable-ShelliumPresentation {
             $script:CliPath=@{Before=$before;Applied=$env:PATH}
         }
     }
-    if ($settings -and $settings.keys -eq $false) { Disable-ShelliumKeys } else { Enable-ShelliumKeys }
+    Disable-ShelliumKeys
+    if (-not $settings -or $settings.keys -ne $false) {
+        $tabMode=if ($settings -and $settings.tab -in @('smart','complete','native')) {$settings.tab} else {'smart'}
+        Enable-ShelliumKeys -TabMode $tabMode
+    }
     if ($script:RoutingRequested) { Enable-ShelliumRouting } else { Disable-ShelliumRouting }
     $script:PresentationActive=$true
 }
@@ -982,4 +1019,4 @@ function Disable-ShelliumPresentation {
     $script:PresentationActive=$false
 }
 $ExecutionContext.SessionState.Module.OnRemove = { try { Disable-ShelliumPresentation } finally { try { Disable-ShelliumKeys } finally { try { Disable-ShelliumFavoriteKey } finally { try { Disable-ShelliumSmart } finally { Disable-Shellium } } } } }
-Export-ModuleMember -Function Enable-Shellium, Disable-Shellium, Get-ShelliumSession, Update-ShelliumContext, Jump-Shellium, Save-ShelliumBookmark, Get-ShelliumFavorite, Invoke-ShelliumAlias, Enable-ShelliumSmart, Disable-ShelliumSmart, Get-ShelliumSmartStatus, Get-ShelliumHistoryStats, Measure-ShelliumPrompt, Enable-ShelliumContextProfile, Disable-ShelliumContextProfile, Get-ShelliumBookmark, Insert-ShelliumFavorite, Enable-ShelliumFavoriteKey, Disable-ShelliumFavoriteKey, Enable-ShelliumKeys, Disable-ShelliumKeys, Get-ShelliumKeys, Show-ShelliumSystemInfo, Show-ShelliumDirectory, Invoke-ShelliumCmd, Open-ShelliumStudio, Enable-ShelliumPresentation, Disable-ShelliumPresentation, Set-ShelliumPresentationStyle, Get-ShelliumPresentationStatus, Show-ShelliumNetwork, Show-ShelliumProcesses, Show-ShelliumPing, Show-ShelliumGitStatus, Resolve-ShelliumPresentationCommand, Show-ShelliumTree, Invoke-ShelliumBuild, Show-ShelliumVolumes, Get-ShelliumKeyPreferences
+Export-ModuleMember -Function Enable-Shellium, Disable-Shellium, Get-ShelliumSession, Update-ShelliumContext, Jump-Shellium, Save-ShelliumBookmark, Get-ShelliumFavorite, Invoke-ShelliumAlias, Enable-ShelliumSmart, Disable-ShelliumSmart, Get-ShelliumSmartStatus, Get-ShelliumHistoryStats, Measure-ShelliumPrompt, Enable-ShelliumContextProfile, Disable-ShelliumContextProfile, Get-ShelliumBookmark, Insert-ShelliumFavorite, Enable-ShelliumFavoriteKey, Disable-ShelliumFavoriteKey, Enable-ShelliumKeys, Disable-ShelliumKeys, Get-ShelliumKeys, Show-ShelliumSystemInfo, Show-ShelliumDirectory, Invoke-ShelliumCmd, Open-ShelliumStudio, Enable-ShelliumPresentation, Disable-ShelliumPresentation, Set-ShelliumPresentationStyle, Get-ShelliumPresentationStatus, Show-ShelliumNetwork, Show-ShelliumProcesses, Show-ShelliumPing, Show-ShelliumGitStatus, Resolve-ShelliumPresentationCommand, Show-ShelliumTree, Invoke-ShelliumBuild, Show-ShelliumVolumes, Get-ShelliumKeyPreferences, Find-ShelliumCommand, Get-ShelliumShellHint, Show-ShelliumError
