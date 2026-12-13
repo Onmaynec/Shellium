@@ -1,0 +1,42 @@
+# Local package setup wizard. Run in the PowerShell edition you want to install.
+[CmdletBinding()]
+param([ValidateSet('Menu','Verify','Status','Install','Upgrade','Uninstall')][string]$Action='Menu',
+      [ValidateSet('PowerShell','Cmd')][string]$Shell='PowerShell')
+$ErrorActionPreference='Stop'
+$root=$PSScriptRoot
+$verify=Join-Path $root 'installer\Verify-Package.ps1'
+$manager=Join-Path $root 'installer\Manage-Shellium.ps1'
+$binary=Join-Path $root 'target\release\shellium.exe'
+$package=& $verify -Root $root
+if ($Action -eq 'Verify') { $package; return }
+if ($Action -ne 'Menu') { & $manager -Action $Action -Shell $Shell; return }
+while ($true) {
+    Write-Host ''
+    Write-Host "  SHELLIUM $($package.Version) / Setup" -ForegroundColor Cyan
+    Write-Host '  1. Open Studio (portable)'
+    Write-Host '  2. Check PowerShell installation'
+    Write-Host '  3. Install / upgrade PowerShell'
+    Write-Host '  4. Install / upgrade CMD'
+    Write-Host '  5. Remove managed PowerShell'
+    Write-Host '  6. Remove managed CMD'
+    Write-Host '  7. Check CMD installation'
+    Write-Host '  0. Exit'
+    $choice=Read-Host 'Choose number'
+    try {
+        if ($choice -eq '0' -or -not $choice) { return }
+        if ($choice -eq '1') { & $binary studio; continue }
+        if ($choice -notin @('2','3','4','5','6','7')) { continue }
+        $target=if ($choice -in @('4','6','7')) {'Cmd'} else {'PowerShell'}
+        $status=& $manager -Action Status -Shell $target
+        $status|Format-List|Out-Host
+        if ($choice -in @('2','7')) { continue }
+        if ($choice -in @('3','4')) {
+            if ($status.Status -notin @('installed','not-installed')) { throw 'Installation requires recovery; no changes made.' }
+            $operation=if ($status.Status -eq 'installed') {'Upgrade'} else {'Install'}
+        } else { $operation='Uninstall' }
+        if ((Read-Host "$operation $target? Type yes to confirm") -ceq 'yes') {
+            & $verify -Root $root|Out-Null
+            & $manager -Action $operation -Shell $target
+        }
+    } catch { Write-Warning $_.Exception.Message }
+}
