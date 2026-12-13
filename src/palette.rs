@@ -30,3 +30,26 @@ pub fn search(query:&str)->Vec<&'static Entry>{
         words.iter().all(|w|hay.contains(w))
     }).collect()
 }
+
+#[derive(Debug,Clone,Serialize)]
+pub struct LocalEntry{pub title:String,pub command:String,pub category:String,pub keywords:String,pub source:String}
+pub fn search_local(query:&str,config:Option<&std::path::Path>)->Vec<LocalEntry>{
+    let mut out:Vec<LocalEntry>=search(query).into_iter().map(|e|LocalEntry{title:e.title.into(),command:e.command.into(),category:e.category.into(),keywords:e.keywords.into(),source:"builtin".into()}).collect();
+    // Invalid or unavailable packages never break built-in command discovery.
+    if let Ok(reg)=crate::plugin::Registry::new(config){
+        if let Ok(entries)=reg.list(){
+            let lower=query.to_lowercase();
+            for entry in entries.into_iter().filter(|e|e.state=="enabled"){
+                if let Some(m)=entry.manifest{
+                    for c in m.commands{
+                        let hay=format!("{} {} {} {}",c.title,c.command,c.keywords,m.id).to_lowercase();
+                        if lower.split_whitespace().all(|w|hay.contains(w)){
+                            out.push(LocalEntry{title:c.title,command:c.command,category:"Extension".into(),keywords:c.keywords,source:m.id.clone()});
+                        }
+                    }
+                }
+            }
+        }
+    }
+    out
+}

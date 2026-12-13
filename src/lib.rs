@@ -15,3 +15,4 @@ pub mod tui;
 pub mod bridge;
 pub mod routing;
 pub mod palette;
+pub mod plugin;

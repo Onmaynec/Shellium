@@ -32,6 +32,8 @@ struct Cli {
 enum Command {
     /// Open the interactive terminal configuration studio.
     Studio { #[arg(long, value_enum, default_value = "auto")] color: Color, #[arg(long)] classic: bool },
+    /// Manage local declarative extensions.
+    Plugin { #[command(subcommand)] command: PluginCommand },
     /// Search the local command catalog.
     Palette { #[arg(default_value = "")] query: String, #[arg(long)] json: bool },
     /// Inspect a command's shell signature without executing it.
@@ -83,6 +85,18 @@ enum Command {
     },
 }
 
+#[derive(Subcommand)]
+enum PluginCommand {
+    Validate { file: PathBuf },
+    List { #[arg(long)] json: bool },
+    Show { id: String },
+    Install { file: PathBuf },
+    Enable { id: String, #[arg(long)] approve: bool },
+    Disable { id: String },
+    Remove { id: String },
+    ImportTheme { id: String, name: String },
+    ApplyPresentation { id: String },
+}
 #[derive(Subcommand)]
 enum RouteCommand {
     Inspect { #[arg(long,value_enum)] shell: shellium::routing::Shell, #[arg(last=true)] line: String },
@@ -304,9 +318,29 @@ fn run(cli: Cli) -> Result<(String, bool), String> {
     let profile = cli.profile.as_deref();
     match cli.command {
         Command::Studio { color, classic } => { if classic { shellium::studio::interactive(path,color_enabled(color))?; } else { shellium::tui::interactive(path,color_enabled(color))?; } Ok((String::new(),true)) }
+        Command::Plugin {command}=>{
+            use shellium::plugin::{Manifest,Registry};
+            if let PluginCommand::Validate{file}=&command{
+                let m=Manifest::read(file)?;
+                return Ok((ascii_json(&serde_json::to_value(m).map_err(|_|"cannot serialize extension")?),true));
+            }
+            let reg=Registry::new(path)?;
+            let result=match command{
+                PluginCommand::Validate{..}=>unreachable!(),
+                PluginCommand::List{json}=>{let entries=reg.list()?;if json{ascii_json(&serde_json::to_value(entries).map_err(|_|"cannot serialize extensions")?)}else{entries.iter().map(|e|format!("{} — {}",e.id,e.state)).collect::<Vec<_>>().join("\n")}},
+                PluginCommand::Show{id}=>ascii_json(&serde_json::to_value(reg.status(&id)?).map_err(|_|"cannot serialize extension")?),
+                PluginCommand::Install{file}=>format!("Installed {} (disabled)",reg.install(&file)?.id),
+                PluginCommand::Enable{id,approve}=>{if !approve{return Err("review plugin show first; enable requires --approve".into());}reg.enable(&id)?;format!("Enabled {id}")},
+                PluginCommand::Disable{id}=>{reg.disable(&id)?;format!("Disabled {id}")},
+                PluginCommand::Remove{id}=>{reg.remove(&id)?;format!("Removed {id}")},
+                PluginCommand::ImportTheme{id,name}=>{reg.import_theme(&id,&name)?;format!("Imported {name}")},
+                PluginCommand::ApplyPresentation{id}=>{reg.apply_presentation(&id)?;format!("Applied presentation preset from {id}")},
+            };
+            Ok((result,true))
+        }
         Command::Palette {query,json}=>{
-            let entries=shellium::palette::search(&query);
-            let result=if json{ascii_json(&serde_json::to_value(entries).map_err(|_|"cannot serialize palette")?)}else{entries.iter().map(|e|format!("{} — {}",e.title,e.command)).collect::<Vec<_>>().join("\n")};
+            let entries=shellium::palette::search_local(&query,path);
+            let result=if json{ascii_json(&serde_json::to_value(entries).map_err(|_|"cannot serialize palette")?)}else{entries.iter().map(|e|format!("[{}] {} — {}",e.source,e.title,e.command)).collect::<Vec<_>>().join("\n")};
             Ok((result,true))
         }
         Command::Route {command:RouteCommand::Inspect{shell,line}}=>{
