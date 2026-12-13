@@ -12,6 +12,15 @@ try {
     $before = (Get-FileHash $profilePath).Hash
     & $installer -Action Install -Shell PowerShell -SandboxRoot $root
     $after = (Get-FileHash $profilePath).Hash
+    $verification=& $installer -Action Verify -Shell PowerShell -SandboxRoot $root
+    Assert-True ($verification.Healthy -and $verification.PayloadIntact -and $verification.OriginalBackupIntact) 'Install verification failed.'
+    $payloadPath=Join-Path $plan.ManagedDirectory 'integrations\powershell\Shellium.psm1'
+    $payloadBytes=[IO.File]::ReadAllBytes($payloadPath)
+    try {
+        [IO.File]::AppendAllText($payloadPath,'# external change')
+        $damaged=& $installer -Action Verify -Shell PowerShell -SandboxRoot $root
+        Assert-True (-not $damaged.Healthy -and -not $damaged.PayloadIntact -and $damaged.ActivationIntact) 'Modified payload not detected.'
+    } finally { [IO.File]::WriteAllBytes($payloadPath,$payloadBytes) }
     Assert-True ($before -ne $after) 'Profile not modified.'
     & $installer -Action Install -Shell PowerShell -SandboxRoot $root
     Assert-True ((Get-FileHash $profilePath).Hash -eq $after) 'Repeated install changed profile.'

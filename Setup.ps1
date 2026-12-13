@@ -1,6 +1,6 @@
 ﻿# Local package setup wizard. Run in the PowerShell edition you want to install.
 [CmdletBinding()]
-param([ValidateSet('Menu','Verify','Status','Install','Upgrade','Uninstall','Backups')][string]$Action='Menu',
+param([ValidateSet('Menu','Verify','Status','Install','Upgrade','Uninstall','Backups','VerifyInstallation')][string]$Action='Menu',
       [ValidateSet('PowerShell','Cmd')][string]$Shell='PowerShell')
 $ErrorActionPreference='Stop'
 $root=$PSScriptRoot
@@ -9,6 +9,7 @@ $manager=Join-Path $root 'installer\Manage-Shellium.ps1'
 $binary=Join-Path $root 'target\release\shellium.exe'
 $package=& $verify -Root $root
 if ($Action -eq 'Verify') { $package; return }
+if ($Action -eq 'VerifyInstallation') { & $manager -Action Verify -Shell $Shell; return }
 if ($Action -ne 'Menu') { & $manager -Action $Action -Shell $Shell; return }
 while ($true) {
     Write-Host ''

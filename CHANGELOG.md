@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.0.0-rc.1 — Production preparation
+
+- Fix disabling the default welcome and preserve successive startup backups.
+- Strict health exit status and read-only installed payload verification.
+- Semantic RC package versions and prerelease-only tag gate.
+- Manual acceptance helper, production checklist and regression coverage.
+- Restore optional editor keys when presentation is disabled.
+
 ## v0.9.0 — Release Candidate
 
 - Reconstruct malformed installer; preserve upgrade and rollback and add backup discovery.

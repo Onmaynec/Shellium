@@ -1,7 +1,7 @@
 # Safe per-user installation. Run in Windows PowerShell or PowerShell 7.
 [CmdletBinding()]
 param(
-    [ValidateSet('Plan','Install','Uninstall','Status','Upgrade','Rollback','Backups')]
+    [ValidateSet('Plan','Install','Uninstall','Status','Upgrade','Rollback','Backups','Verify')]
     [string]$Action = 'Plan',
     [ValidateSet('PowerShell','Cmd')]
     [string]$Shell = 'PowerShell',
@@ -183,6 +183,22 @@ $status = if ($null -eq $state) {
 elseif ($current -eq $state.original_hash) { 'restored-or-incomplete' }
 else { 'conflict' }
 
+if ($Action -eq 'Verify') {
+    $profileOk=($status -eq 'installed')
+    $payloadOk=$false
+    $backupOk=$false
+    if ($null -ne $state) {
+        try { Assert-Payload $state $false; $payloadOk=$true } catch { Write-Verbose 'Payload integrity check failed.' }
+        try {
+            $backupOk= -not $state.original_exists
+            if ($state.original_exists) {
+                $backupOk=((Get-Hash (Join-Path $backupDir ($state.backup_id+'.bin'))) -eq $state.original_hash)
+            }
+        } catch { $backupOk=$false }
+    }
+    [pscustomobject]@{ Target=$target; Status=$status; ActivationIntact=$profileOk; PayloadIntact=$payloadOk; OriginalBackupIntact=$backupOk; Healthy=($profileOk -and $payloadOk -and $backupOk) }
+    return
+}
 if ($Action -eq 'Plan' -or $Action -eq 'Status') {
     [pscustomobject]@{
         Target = $target; Status = $status; Destination = $destination; ManagedDirectory = $root
