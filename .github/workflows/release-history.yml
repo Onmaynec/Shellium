@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - '.github/release-history.json'
+      - '.github/scripts/publish-release-history.py'
       - '.github/workflows/release-history.yml'
   workflow_dispatch:
 permissions:

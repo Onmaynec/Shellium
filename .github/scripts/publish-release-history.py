@@ -11,7 +11,12 @@ repo = os.environ["GH_REPO"]
 entries = json.loads(Path(".github/release-history.json").read_text(encoding="utf-8"))
 
 def call(*args, check=True):
-    return subprocess.run(args, check=check, text=True, capture_output=True)
+    result = subprocess.run(args, text=True, capture_output=True)
+    if check and result.returncode:
+        # GitHub CLI masks the token; never print environment variables.
+        print(result.stderr.strip(), flush=True)
+        result.check_returncode()
+    return result
 
 def gh(*args):
     return call("gh", *args).stdout
