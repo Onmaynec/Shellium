@@ -39,6 +39,7 @@ impl Visual {
     }
     pub fn load(config:Option<&Path>)->Result<Self,String>{
         let p=path(config)?;
+        store::check_path(&p)?;
         match fs::symlink_metadata(&p){
             Err(e) if e.kind()==std::io::ErrorKind::NotFound=>Ok(Self::default()),
             Err(e)=>Err(format!("cannot inspect visual settings: {}",e.kind())),
@@ -48,6 +49,7 @@ impl Visual {
     pub fn save(&self,config:Option<&Path>)->Result<(),String>{
         if self.schema_version!=1{return Err("unsupported visual schema".into());}
         let dest=path(config)?;
+        store::check_path(&dest)?;
         if let Ok(m)=fs::symlink_metadata(&dest){if !m.is_file(){return Err("visual settings must be a regular file".into());}}
         let root=dest.parent().ok_or("invalid visual root")?;
         let nonce=std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_err(|_|"invalid clock")?.as_nanos();
@@ -58,6 +60,7 @@ impl Visual {
     }
     pub fn reset(config:Option<&Path>)->Result<(),String>{
         let p=path(config)?;
+        store::check_path(&p)?;
         match fs::symlink_metadata(&p){
             Err(e) if e.kind()==std::io::ErrorKind::NotFound=>Ok(()),
             Err(e)=>Err(format!("cannot inspect visual settings: {}",e.kind())),

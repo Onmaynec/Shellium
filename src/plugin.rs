@@ -59,22 +59,7 @@ impl Manifest{
     }
     pub fn read(path:&Path)->Result<Self,String>{Self::parse(&store::read_text(path)?)}
 }
-fn check_path(path:&Path)->Result<(),String>{
-    for p in path.ancestors().filter(|p|!p.as_os_str().is_empty()){
-        match fs::symlink_metadata(p){
-            Ok(m)=>{
-                if m.file_type().is_symlink(){return Err("symlink in extension path".into());}
-                #[cfg(windows)]{
-                    use std::os::windows::fs::MetadataExt;
-                    if m.file_attributes()&0x400!=0{return Err("reparse point in extension path".into());}
-                }
-            },
-            Err(e) if e.kind()==std::io::ErrorKind::NotFound=>{},
-            Err(e)=>return Err(format!("cannot inspect extension path: {}",e.kind())),
-        }
-    }
-    Ok(())
-}
+use crate::store::check_path;
 fn optional_text(p:&Path)->Result<Option<String>,String>{
     check_path(p)?;
     match fs::symlink_metadata(p){

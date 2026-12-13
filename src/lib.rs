@@ -16,3 +16,4 @@ pub mod bridge;
 pub mod routing;
 pub mod palette;
 pub mod plugin;
+pub mod health;

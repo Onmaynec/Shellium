@@ -30,6 +30,8 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
+    /// Inspect local configuration health without modifying files.
+    Health { #[arg(long)] json: bool },
     /// Open the interactive terminal configuration studio.
     Studio { #[arg(long, value_enum, default_value = "auto")] color: Color, #[arg(long)] classic: bool },
     /// Manage local declarative extensions.
@@ -317,6 +319,11 @@ fn run(cli: Cli) -> Result<(String, bool), String> {
     let path = cli.config.as_deref();
     let profile = cli.profile.as_deref();
     match cli.command {
+        Command::Health {json}=>{
+            let report=shellium::health::inspect(path);
+            let output=if json{ascii_json(&serde_json::to_value(report).map_err(|_|"cannot serialize health report")?)}else{report.checks.iter().map(|c|format!("[{}] {}: {}",c.state,c.component,c.detail)).collect::<Vec<_>>().join("\n")};
+            Ok((output,true))
+        }
         Command::Studio { color, classic } => { if classic { shellium::studio::interactive(path,color_enabled(color))?; } else { shellium::tui::interactive(path,color_enabled(color))?; } Ok((String::new(),true)) }
         Command::Plugin {command}=>{
             use shellium::plugin::{Manifest,Registry};

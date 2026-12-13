@@ -36,12 +36,31 @@ pub fn read_text(path: &Path) -> Result<String, String> {
     Ok(text.strip_prefix('\u{feff}').unwrap_or(&text).to_owned())
 }
 
+pub(crate) fn check_path(path:&Path)->Result<(),String>{
+    for p in path.ancestors().filter(|p|!p.as_os_str().is_empty()){
+        match fs::symlink_metadata(p){
+            Ok(m)=>{
+                if m.file_type().is_symlink(){return Err("symlink in managed path".into());}
+                #[cfg(windows)]{
+                    use std::os::windows::fs::MetadataExt;
+                    if m.file_attributes()&0x400!=0{return Err("reparse point in managed path".into());}
+                }
+            },
+            Err(e) if e.kind()==std::io::ErrorKind::NotFound=>{},
+            Err(e)=>return Err(format!("cannot inspect managed path: {}",e.kind())),
+        }
+    }
+    Ok(())
+}
+
 fn ensure_directory(path: &Path) -> Result<(), String> {
     if path.as_os_str().is_empty() { return Ok(()); }
+    check_path(path)?;
     fs::create_dir_all(path).map_err(|e| format!("cannot create directory: {}", e.kind()))
 }
 
 pub fn write_new(path: &Path, text: &str) -> Result<(), String> {
+    check_path(path)?;
     if let Some(parent) = path.parent() { ensure_directory(parent)?; }
     let mut file = fs::OpenOptions::new().write(true).create_new(true).open(path)
         .map_err(|e| format!("cannot create new file: {}", e.kind()))?;
@@ -71,6 +90,7 @@ impl Store {
     pub fn theme(&self, name: &str) -> Result<ThemeSpec, String> {
         if let Some(spec) = themes::builtin(name) { return Ok(spec); }
         let path = self.path("themes", name)?;
+        check_path(&path)?;
         let spec = ThemeSpec::parse(&read_text(&path)?)?;
         if spec.name != name { return Err("theme name does not match its filename".into()); }
         Ok(spec)
@@ -96,6 +116,7 @@ impl Store {
         } else { Vec::new() };
         if let Some(root) = &self.root {
             let dir = root.join(folder);
+            check_path(&dir)?;
             let entries = match fs::read_dir(dir) {
                 Ok(entries) => entries,
                 Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(names),
@@ -118,6 +139,7 @@ impl Store {
     pub fn selection(&self) -> Result<Option<Profile>, String> {
         let Some(root) = &self.root else { return Ok(None); };
         let path = root.join("active.toml");
+        check_path(&path)?;
         match fs::symlink_metadata(&path) {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
             Err(e) => return Err(format!("cannot inspect selection: {}", e.kind())),
@@ -134,6 +156,7 @@ impl Store {
         let root = self.root.as_ref().ok_or("no configuration root; specify --config PATH")?;
         ensure_directory(root)?;
         let dest = root.join("active.toml");
+        check_path(&dest)?;
         if let Ok(meta) = fs::symlink_metadata(&dest) {
             if !meta.is_file() { return Err("active selection is not a regular file".into()); }
         }
@@ -159,7 +182,9 @@ impl Store {
         }
     }
     pub fn profile(&self, name: &str) -> Result<Profile, String> {
-        let p: Profile = toml::from_str(&read_text(&self.path("profiles", name)?)?)
+        let path=self.path("profiles",name)?;
+        check_path(&path)?;
+        let p: Profile = toml::from_str(&read_text(&path)?)
             .map_err(|_| "invalid profile TOML")?;
         p.validate()?;
         self.theme(&p.theme)?;

@@ -372,13 +372,15 @@ pub fn interactive(config:Option<&Path>,color:bool)->Result<(),String>{
         let guard=match Screen::enter(){Ok(guard)=>guard,Err(_)=>return crate::studio::interactive(config,color)};
         let mut out=io::stdout();
         loop{
-            if let Some((w,_))=size_ok(&mut out,color).map_err(err)?{
+            if let Some((w,h))=size_ok(&mut out,color).map_err(err)?{
                 heading(&mut out,"Центр управления  /  ↑↓ Enter • Esc выход",color,w).map_err(err)?;
-                for (i,(title,_)) in MENU.iter().enumerate(){
-                    row(&mut out,3+i as u16,&format!("  {} {title}",if i==index{">"}else{" "}),color,i==index,w).map_err(err)?;
+                let visible=(h-6) as usize;
+                let start=index.saturating_sub(visible.saturating_sub(1));
+                for (i,(title,_)) in MENU.iter().enumerate().skip(start).take(visible){
+                    row(&mut out,3+(i-start) as u16,&format!("  {} {title}",if i==index{">"}else{" "}),color,i==index,w).map_err(err)?;
                 }
-                row(&mut out,17,MENU[index].1,color,false,w).map_err(err)?;
-                row(&mut out,18,"  F1 — справка | F2 — поиск | Ctrl+C — выход",color,false,w).map_err(err)?;
+                row(&mut out,h-3,MENU[index].1,color,false,w).map_err(err)?;
+                row(&mut out,h-2,"  F1 — справка | F2 — поиск | Ctrl+C — выход",color,false,w).map_err(err)?;
                 out.flush().map_err(err)?;
             }
             let k=next_key().map_err(err)?;
