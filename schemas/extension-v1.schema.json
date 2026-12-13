@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Shellium extension manifest API 1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "api_version",
+    "id",
+    "name",
+    "version",
+    "description",
+    "permissions"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "api_version": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,47}$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 96
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,4})\\.(0|[1-9][0-9]{0,4})\\.(0|[1-9][0-9]{0,4})$"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "permissions": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 3,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "palette",
+          "themes",
+          "presentation"
+        ]
+      }
+    },
+    "commands": {
+      "type": "array",
+      "maxItems": 32,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "title",
+          "command"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "command": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "keywords": {
+            "type": "string",
+            "maxLength": 256
+          }
+        }
+      }
+    },
+    "themes": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "$ref": "theme-v1.schema.json"
+      }
+    },
+    "presentation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "style",
+        "animation"
+      ],
+      "properties": {
+        "style": {
+          "enum": [
+            "modern",
+            "minimal",
+            "mono"
+          ]
+        },
+        "animation": {
+          "type": "boolean"
+        }
+      }
+    }
+  },
+  "description": "Runtime validation additionally enforces byte limits, reserved IDs, safe text, contribution-permission correspondence and namespaced theme IDs. TOML is the package format."
+}

@@ -1,0 +1,35 @@
+schema_version = 1
+api_version = 1
+id = "dev-workbench"
+name = "Developer Workbench"
+version = "1.0.0"
+description = "Sample theme, command reference and presentation preset."
+permissions = ["palette", "themes", "presentation"]
+
+[[commands]]
+title = "Проверить сборку Rust"
+command = "cargo check"
+keywords = "rust cargo check проверка"
+
+[[commands]]
+title = "Тестирование Rust"
+command = "cargo test"
+keywords = "rust cargo test тесты"
+
+[[themes]]
+schema_version = 1
+name = "dev-workbench-night"
+layout = "multi_line"
+separator = " | "
+marker = "❯"
+ascii_marker = ">"
+segments = ["directory", "branch", "project", "ram", "duration", "exit_code"]
+
+[themes.palette]
+user = "#A78BFA"
+directory = "#60A5FA"
+accent = "#2DD4BF"
+
+[presentation]
+style = "modern"
+animation = true

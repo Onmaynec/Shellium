@@ -168,6 +168,10 @@ Run `shellium studio` for an arrow-key dashboard and live RGB editor. `--classic
 
 Searchable command palette (F2), system monitor, shell signature inspection, persistent Tab modes and profile activation panel. See [Unified Experience](docs/UNIFIED.md).
 
+## Extension SDK 0.7.0
+
+Declarative local packages for command references, themes and presentation presets. Install disabled, review and explicitly approve. Run `shellium plugin --help` or open Studio → Extensions. See [Extension SDK](docs/EXTENSIONS.md) and [example package](examples/extensions/dev-workbench.toml).
+
 ## Configuration
 
 Optional default file: `%LOCALAPPDATA%\Shellium\shellium.toml`. Shellium does not create it automatically. See [example](examples/shellium.toml). Missing default configuration uses built-in defaults; invalid configuration fails visibly. An explicit file must exist. Diagnostics return JSON with exit status 1 for invalid/unreadable configuration.

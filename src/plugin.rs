@@ -41,7 +41,7 @@ impl Manifest{
     }
     pub fn validate(&self)->Result<(),String>{
         if self.schema_version!=1||self.api_version!=1{return Err("incompatible extension schema/API; expected 1".into());}
-        if !themes::valid_name(&self.id)||!text_ok(&self.name,96)||!text_ok(&self.description,512)||!version_ok(&self.version){return Err("invalid extension identity or version".into());}
+        if self.id=="builtin"||!themes::valid_name(&self.id)||!text_ok(&self.name,96)||!text_ok(&self.description,512)||!version_ok(&self.version){return Err("invalid extension identity or version".into());}
         if self.commands.len()>32||self.themes.len()>8{return Err("extension contribution limit exceeded".into());}
         let actual=[(Permission::Palette,!self.commands.is_empty()),(Permission::Themes,!self.themes.is_empty()),(Permission::Presentation,self.presentation.is_some())];
         for (p,needed) in actual{

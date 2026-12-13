@@ -237,7 +237,7 @@ fn command_palette(config:Option<&Path>,color:bool)->Result<(),String>{
                 if let Some(e)=entries.get(index){
                     row(&mut out,6,&format!("[{}] {}",e.source,e.title),color,false,w).map_err(err)?;
                     row(&mut out,8,&e.command,color,true,w).map_err(err)?;
-                    row(&mut out,11,"Команда показана как текст. Выполните её сами.",color,false,w).map_err(err)?;
+                    row(&mut out,11,"Текст команды не проверен; изучите его перед запуском.",color,false,w).map_err(err)?;
                     row(&mut out,13,"Esc — вернуться к поиску",color,false,w).map_err(err)?;
                 }
             }else{

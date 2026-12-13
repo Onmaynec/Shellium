@@ -903,7 +903,8 @@ function Get-ShelliumExtensions {
     [CmdletBinding()]
     param()
     $raw=Invoke-ShelliumData @('plugin','list','--json')
-    ($raw -join [Environment]::NewLine)|ConvertFrom-Json -ErrorAction Stop
+    $entries=($raw -join [Environment]::NewLine)|ConvertFrom-Json -ErrorAction Stop
+    foreach ($entry in $entries) { if ($null -ne $entry) { $entry } }
 }
 function Find-ShelliumCommand {
     [CmdletBinding()]

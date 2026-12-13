@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.7.0 — Extension & Plugin Ecosystem
+
+- Declarative extension API v1, schema and example package.
+- Local package manager with explicit content-bound approval and fail-closed validation.
+- Approved, source-labelled command references in CLI and Studio palette.
+- Explicit import of namespaced themes and application of presentation presets.
+- Studio Extensions menu, PowerShell status helper, Clink completion and regression tests.
+- Executable plugins and dynamic segment providers are intentionally deferred.
+
 ## v0.6.5 — Unified Experience & Intelligent Routing
 
 - Searchable bilingual command catalog, F2 palette, live local system monitor.
