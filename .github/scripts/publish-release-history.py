@@ -59,7 +59,7 @@ for e in entries:
     with tempfile.TemporaryDirectory() as td:
         folder = Path(td)
         assets = []
-        if successful and tag in {"v0.9.0", "v1.0.0-rc.2"}:
+        if successful and tag in {"v0.9.0", "v1.0.0-rc.2", "v1.0.0-rc.3"}:
             download = call("gh", "run", "download", str(successful["id"]), "--repo", repo, "--name", "shellium-portable-windows-x64", "--dir", td, check=False)
             archive = folder / f"shellium-{tag[1:]}-windows-x64.zip"
             digest = archive.with_suffix(".zip.sha256")
