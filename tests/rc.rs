@@ -88,3 +88,23 @@ fn configuration_rejects_directory(){
     assert!(shellium::config::load(&r,false).is_err());
     fs::remove_dir_all(r).unwrap();
 }
+
+#[test]
+fn health_detects_hidden_catalog_entries() {
+    let r=root("hidden-catalog");
+    let cfg=r.join("shellium.toml");
+    let dir=r.join("themes");
+    fs::create_dir(&dir).unwrap();
+    let reserved=dir.join("workbench.toml");
+    fs::write(&reserved,"not a theme").unwrap();
+    let report=health::inspect(Some(&cfg));
+    assert!(report.checks.iter().any(|c|c.component=="themes"&&c.state=="error"));
+    fs::remove_file(reserved).unwrap();
+    let invalid=dir.join("INVALID.toml");
+    fs::write(&invalid,"not a theme").unwrap();
+    assert!(!health::inspect(Some(&cfg)).healthy);
+    fs::remove_file(invalid).unwrap();
+    fs::create_dir(dir.join("directory.toml")).unwrap();
+    assert!(!health::inspect(Some(&cfg)).healthy);
+    fs::remove_dir_all(r).unwrap();
+}

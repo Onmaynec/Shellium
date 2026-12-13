@@ -136,6 +136,34 @@ impl Store {
         names.sort();
         Ok(names)
     }
+    /// Strict diagnostic enumeration. Ordinary list remains backwards-compatible.
+    pub(crate) fn validate_catalog(&self, folder: &str) -> Result<(), String> {
+        if !matches!(folder, "themes" | "profiles") { return Err("unknown catalog".into()); }
+        let Some(root) = &self.root else { return Ok(()); };
+        let dir = root.join(folder);
+        check_path(&dir)?;
+        let entries = match fs::read_dir(&dir) {
+            Ok(entries) => entries,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+            Err(e) => return Err(format!("cannot read catalog: {}", e.kind())),
+        };
+        // Bound diagnostic work even when a directory contains unrelated files.
+        for (index, entry) in entries.enumerate() {
+            if index >= 1024 { return Err("catalog diagnostic entry limit exceeded".into()); }
+            let path = entry.map_err(|_| "cannot inspect catalog entry")?.path();
+            if !path.extension().and_then(|e| e.to_str()).is_some_and(|e| e.eq_ignore_ascii_case("toml")) { continue; }
+            let name = path.file_stem().and_then(|s| s.to_str()).filter(|s| themes::valid_name(s)).ok_or("invalid catalog filename")?;
+            if path.extension().and_then(|e| e.to_str()) != Some("toml") { return Err("catalog extension must be lowercase".into()); }
+            check_path(&path)?;
+            if folder == "themes" {
+                if themes::builtin(name).is_some() { return Err("reserved built-in theme filename".into()); }
+                self.theme(name)?;
+            } else {
+                self.profile(name)?;
+            }
+        }
+        Ok(())
+    }
     pub fn selection(&self) -> Result<Option<Profile>, String> {
         let Some(root) = &self.root else { return Ok(None); };
         let path = root.join("active.toml");

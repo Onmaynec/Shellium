@@ -19,10 +19,10 @@ try {
     $verify=Join-Path $package 'installer\Verify-Package.ps1'
     $setup=Join-Path $package 'Setup.ps1'
     $checked=& $setup -Action Verify
-    Assert-True ($checked.Verified -and $checked.Version -eq '1.0.0-rc.3') 'Extracted package did not verify.'
+    Assert-True ($checked.Verified -and $checked.Version -eq '1.0.0-rc.4') 'Extracted package did not verify.'
     Assert-True (Test-Path -LiteralPath (Join-Path $package 'tests\acceptance.ps1') -PathType Leaf) 'Acceptance helper missing from portable package.'
     $bin=Join-Path $package 'target\release\shellium.exe'
-    Assert-True ((& $bin --version) -eq 'shellium 1.0.0-rc.3') 'Portable executable version mismatch.'
+    Assert-True ((& $bin --version) -eq 'shellium 1.0.0-rc.4') 'Portable executable version mismatch.'
     $tamper=Join-Path $package 'README.md'
     $original=[IO.File]::ReadAllBytes($tamper)
     Add-Content -LiteralPath $tamper -Value 'tampered'

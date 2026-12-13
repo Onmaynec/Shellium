@@ -21,8 +21,8 @@ pub fn inspect(path:Option<&Path>)->Report {
         checks.push(check("selection",store.selection().map(|_|()),"active selection valid or absent","active selection invalid or theme missing"));
         checks.push(check("visual",Visual::load(Some(p)).map(|_|()),"visual settings valid or absent","visual settings invalid"));
         checks.push(check("startup",startup::welcome_enabled(Some(p)).map(|_|()),"startup valid or absent","startup settings invalid"));
-        checks.push(check("themes",store.list("themes").and_then(|names|{for n in names{store.theme(&n)?;}Ok(())}),"theme catalog valid","theme catalog contains an invalid entry"));
-        checks.push(check("profiles",store.list("profiles").and_then(|names|{for n in names{store.profile(&n)?;}Ok(())}),"profile catalog valid","profile catalog contains an invalid entry"));
+        checks.push(check("themes",store.validate_catalog("themes"),"theme catalog valid","theme catalog contains an invalid entry"));
+        checks.push(check("profiles",store.validate_catalog("profiles"),"profile catalog valid","profile catalog contains an invalid entry"));
         for (component,kind) in [("bookmarks",Kind::Bookmark),("favorites",Kind::Favorite),("aliases",Kind::Alias)] {
             checks.push(check(component,Catalog::new(Some(p)).and_then(|c|c.list(kind)).map(|_|()),"catalog entries valid","catalog contains an invalid entry or cannot be read"));
         }
