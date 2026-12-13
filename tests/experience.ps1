@@ -21,11 +21,14 @@ try {
     $keys=Get-ShelliumKeyPreferences
     Assert-True (-not $keys.Enabled -and -not $keys.Routing -and $keys.Tab -eq 'native') 'Keyboard preferences failed.'
     $version=shellium --version
-    Assert-True ($version -eq 'shellium 1.0.0-rc.2') 'CLI discovery failed.'
+    Assert-True ($version -eq 'shellium 1.0.0-rc.3') 'CLI discovery failed.'
     $recipe=shellium bridge plan date | ConvertFrom-Json
     Assert-True ($recipe.shell -eq 'powershell') 'Bridge plan failed.'
     $hint=Get-ShelliumShellHint -Shell cmd -Line 'Get-Date'
     Assert-True ($hint.verdict -eq 'other_shell' -and $hint.recipe -eq 'date') 'Shell hint failed.'
+    $health=Get-ShelliumHealth
+    Assert-True ($health.version -eq '1.0.0-rc.3' -and $health.healthy) 'Session health report failed.'
+    Assert-True (@($health.checks|Where-Object component -eq 'favorites').Count -eq 1) 'Productivity health missing.'
     $extensions=@(Get-ShelliumExtensions)
     Assert-True ($extensions.Count -eq 0) 'New configuration unexpectedly has extensions.'
     $catalog=@(Find-ShelliumCommand 'systeminfo')

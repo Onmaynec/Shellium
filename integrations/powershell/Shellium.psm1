@@ -675,7 +675,7 @@ function Set-ShelliumPresentationStyle {
 function Get-ShelliumPresentationStatus {
     [CmdletBinding()]
     param()
-    [pscustomobject]@{ Style=$script:PresentationStyle; Animation=$script:ProgressEnabled; Active=$script:PresentationActive; Routing=[bool]$script:RoutingBinding; Commands=@('systeminfo','ipconfig','tasklist','dir'); Version='1.0.0-rc.2' }
+    [pscustomobject]@{ Style=$script:PresentationStyle; Animation=$script:ProgressEnabled; Active=$script:PresentationActive; Routing=[bool]$script:RoutingBinding; Commands=@('systeminfo','ipconfig','tasklist','dir'); Version='1.0.0-rc.3' }
 }
 function Write-ShelliumPaint {
     param([string]$Text,[ConsoleColor]$Color='White',[switch]$NoNewline)
@@ -899,6 +899,15 @@ function Get-ShelliumKeyPreferences {
     [pscustomobject]@{ Enabled=$v.keys; Tab=$v.tab; Routing=$v.routing; EditorKeys=@($script:ExperienceKeys|ForEach-Object Chord); RoutingActive=[bool]$script:RoutingBinding }
 }
 
+function Get-ShelliumHealth {
+    [CmdletBinding()]
+    param()
+    if (-not (Test-ShelliumOwnership)) { throw 'Enable-Shellium first.' }
+    $raw=Invoke-ShelliumData @('health','--json')
+    $report=($raw -join [Environment]::NewLine)|ConvertFrom-Json -ErrorAction Stop
+    if ($report.schema_version -ne 1 -or $report.healthy -isnot [bool] -or $report.version -isnot [string]) { throw 'Invalid Shellium health report.' }
+    $report
+}
 function Get-ShelliumExtensions {
     [CmdletBinding()]
     param()
@@ -1029,4 +1038,4 @@ function Disable-ShelliumPresentation {
     $script:PresentationActive=$false
 }
 $ExecutionContext.SessionState.Module.OnRemove = { try { Disable-ShelliumPresentation } finally { try { Disable-ShelliumKeys } finally { try { Disable-ShelliumFavoriteKey } finally { try { Disable-ShelliumSmart } finally { Disable-Shellium } } } } }
-Export-ModuleMember -Function Enable-Shellium, Disable-Shellium, Get-ShelliumSession, Update-ShelliumContext, Jump-Shellium, Save-ShelliumBookmark, Get-ShelliumFavorite, Invoke-ShelliumAlias, Enable-ShelliumSmart, Disable-ShelliumSmart, Get-ShelliumSmartStatus, Get-ShelliumHistoryStats, Measure-ShelliumPrompt, Enable-ShelliumContextProfile, Disable-ShelliumContextProfile, Get-ShelliumBookmark, Insert-ShelliumFavorite, Enable-ShelliumFavoriteKey, Disable-ShelliumFavoriteKey, Enable-ShelliumKeys, Disable-ShelliumKeys, Get-ShelliumKeys, Show-ShelliumSystemInfo, Show-ShelliumDirectory, Invoke-ShelliumCmd, Open-ShelliumStudio, Enable-ShelliumPresentation, Disable-ShelliumPresentation, Set-ShelliumPresentationStyle, Get-ShelliumPresentationStatus, Show-ShelliumNetwork, Show-ShelliumProcesses, Show-ShelliumPing, Show-ShelliumGitStatus, Resolve-ShelliumPresentationCommand, Show-ShelliumTree, Invoke-ShelliumBuild, Show-ShelliumVolumes, Get-ShelliumKeyPreferences, Find-ShelliumCommand, Get-ShelliumShellHint, Show-ShelliumError, Get-ShelliumExtensions
+Export-ModuleMember -Function Enable-Shellium, Disable-Shellium, Get-ShelliumSession, Update-ShelliumContext, Jump-Shellium, Save-ShelliumBookmark, Get-ShelliumFavorite, Invoke-ShelliumAlias, Enable-ShelliumSmart, Disable-ShelliumSmart, Get-ShelliumSmartStatus, Get-ShelliumHistoryStats, Measure-ShelliumPrompt, Enable-ShelliumContextProfile, Disable-ShelliumContextProfile, Get-ShelliumBookmark, Insert-ShelliumFavorite, Enable-ShelliumFavoriteKey, Disable-ShelliumFavoriteKey, Enable-ShelliumKeys, Disable-ShelliumKeys, Get-ShelliumKeys, Show-ShelliumSystemInfo, Show-ShelliumDirectory, Invoke-ShelliumCmd, Open-ShelliumStudio, Enable-ShelliumPresentation, Disable-ShelliumPresentation, Set-ShelliumPresentationStyle, Get-ShelliumPresentationStatus, Show-ShelliumNetwork, Show-ShelliumProcesses, Show-ShelliumPing, Show-ShelliumGitStatus, Resolve-ShelliumPresentationCommand, Show-ShelliumTree, Invoke-ShelliumBuild, Show-ShelliumVolumes, Get-ShelliumKeyPreferences, Find-ShelliumCommand, Get-ShelliumShellHint, Show-ShelliumError, Get-ShelliumExtensions, Get-ShelliumHealth

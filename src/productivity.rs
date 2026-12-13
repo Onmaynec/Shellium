@@ -57,20 +57,7 @@ impl Catalog {
     fn path(&self,kind:Kind,name:&str)->Result<PathBuf,String> {
         if !themes::valid_name(name) {return Err("invalid entry name".into());}
         let path=self.root.join(kind.folder()).join(format!("{name}.toml"));
-        // Refuse symlinks/reparse points in managed paths.
-        for p in path.ancestors().filter(|p|!p.as_os_str().is_empty()) {
-            match fs::symlink_metadata(p) {
-                Ok(m)=>{
-                    if m.file_type().is_symlink() {return Err("symlink in productivity path".into());}
-                    #[cfg(windows)] {
-                        use std::os::windows::fs::MetadataExt;
-                        if m.file_attributes() & 0x400 != 0 {return Err("reparse point in productivity path".into());}
-                    }
-                }
-                Err(e) if e.kind()==std::io::ErrorKind::NotFound=>{},
-                Err(e)=>return Err(format!("cannot inspect entry path: {}",e.kind())),
-            }
-        }
+        store::check_path(&path)?;
         Ok(path)
     }
     pub fn add(&self,kind:Kind,name:&str,value:&str)->Result<(),String> {

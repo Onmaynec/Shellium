@@ -174,6 +174,7 @@ impl Store {
     pub fn reset_selection(&self) -> Result<(), String> {
         let root = self.root.as_ref().ok_or("no configuration root; specify --config PATH")?;
         let path = root.join("active.toml");
+        check_path(&path)?;
         match fs::symlink_metadata(&path) {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
             Err(e) => Err(format!("cannot inspect selection: {}", e.kind())),

@@ -81,6 +81,14 @@ pub fn default_path() -> Option<PathBuf> {
 }
 
 pub fn load(path: &Path, allow_missing: bool) -> Result<Config, String> {
+    // Inspect before opening to avoid blocking on a named pipe or device.
+    // Follow explicit configuration symlinks to regular files, as before.
+    match fs::metadata(path) {
+        Ok(meta) if !meta.is_file() => return Err("configuration must be a regular file".into()),
+        Ok(_) => {}
+        Err(error) if allow_missing && error.kind() == io::ErrorKind::NotFound => return Ok(Config::default()),
+        Err(error) => return Err(format!("cannot inspect configuration: {}", error.kind())),
+    }
     let file = match fs::File::open(path) {
         Ok(file) => file,
         Err(error) if allow_missing && error.kind() == io::ErrorKind::NotFound => {

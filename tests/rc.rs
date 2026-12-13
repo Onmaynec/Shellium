@@ -51,3 +51,40 @@ fn managed_paths_reject_symlink(){
     assert!(Visual::default().save(Some(&cfg)).is_err());
     fs::remove_dir_all(r).unwrap();
 }
+
+#[test]
+fn health_checks_productivity_without_leaking_values(){
+    use shellium::productivity::{Catalog,Kind};
+    let r=root("productivity-health");let cfg=r.join("shellium.toml");
+    let cat=Catalog::new(Some(&cfg)).unwrap();
+    cat.add(Kind::Favorite,"build","cargo check").unwrap();
+    assert!(health::inspect(Some(&cfg)).healthy);
+    let broken=r.join("productivity/favorites/build.toml");
+    let private="secret_should_not_be_disclosed";
+    fs::write(&broken,format!("schema_version=2\nvalue='{private}'")).unwrap();
+    let report=health::inspect(Some(&cfg));
+    assert!(!report.healthy);
+    assert!(report.checks.iter().any(|c|c.component=="favorites"&&c.state=="error"));
+    assert!(!serde_json::to_string(&report).unwrap().contains(private));
+    assert!(fs::read_to_string(&broken).unwrap().contains(private));
+    fs::remove_dir_all(r).unwrap();
+}
+#[cfg(unix)]
+#[test]
+fn reset_refuses_redirected_parent(){
+    let r=root("reset-parent");
+    let outside=r.join("outside");fs::create_dir(&outside).unwrap();
+    let active=outside.join("active.toml");
+    fs::write(&active,"must be preserved").unwrap();
+    let redirect=r.join("redirect");
+    std::os::unix::fs::symlink(&outside,&redirect).unwrap();
+    assert!(Store::new(Some(&redirect.join("shellium.toml"))).reset_selection().is_err());
+    assert_eq!(fs::read_to_string(active).unwrap(),"must be preserved");
+    fs::remove_dir_all(r).unwrap();
+}
+#[test]
+fn configuration_rejects_directory(){
+    let r=root("config-dir");
+    assert!(shellium::config::load(&r,false).is_err());
+    fs::remove_dir_all(r).unwrap();
+}
