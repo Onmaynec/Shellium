@@ -1,13 +1,13 @@
-# Distribution & Deployment — 1.0.0-rc.1
+# Distribution & Deployment — 1.0.0-rc.2
 
 ## Ready-to-use Windows x64 package
 
-A successful Windows CI run produces the artifact shellium-portable-windows-x64 with shellium-1.0.0-rc.1-windows-x64.zip and its .sha256 sidecar. A version tag v1.0.0-rc.1 triggers the release workflow, which runs all CI checks again and publishes a GitHub prerelease only if they succeed. Until that happens, use the CI artifact. No Rust or Git is required on a recipient's computer.
+A successful Windows CI run produces the artifact shellium-portable-windows-x64 with shellium-1.0.0-rc.2-windows-x64.zip and its .sha256 sidecar. A version tag v1.0.0-rc.2 triggers the release workflow, which runs all CI checks again and publishes a GitHub prerelease only if they succeed. Until that happens, use the CI artifact. No Rust or Git is required on a recipient's computer.
 
 Download both files from the same trusted GitHub release/run, then compare the SHA-256 independently before extracting:
 
-    Get-FileHash .\shellium-1.0.0-rc.1-windows-x64.zip -Algorithm SHA256
-    Get-Content .\shellium-1.0.0-rc.1-windows-x64.zip.sha256
+    Get-FileHash .\shellium-1.0.0-rc.2-windows-x64.zip -Algorithm SHA256
+    Get-Content .\shellium-1.0.0-rc.2-windows-x64.zip.sha256
 
 The first hex field must match. Extract to a new directory, open Windows PowerShell (5.1 or 7), change to that directory and run:
 

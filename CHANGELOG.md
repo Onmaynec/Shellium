@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.0.0-rc.2 — Production stabilization
+
+- Fix ownership error in strict health report serialization.
+- Regression coverage for healthy and unhealthy strict text/JSON reports.
+- Stop dependent integration checks after compilation or test failure.
+- Publish resolved dependency tree and lockfile as CI review artifacts.
+- Include the acceptance helper in the Windows portable ZIP.
+
 ## v1.0.0-rc.1 — Production preparation
 
 - Fix disabling the default welcome and preserve successive startup backups.

@@ -1,6 +1,6 @@
 # Shellium — roadmap
 
-v0.9.0 passed all hosted CI including fixes for v0.8.0 distribution. v1.0.0-rc.1 is under production acceptance; stable v1.0.0 remains gated. Later versions are planned. Release only after their acceptance gates pass; versions may change.
+v0.9.0 passed all hosted CI including fixes for v0.8.0 distribution. v1.0.0-rc.2 is under production acceptance; stable v1.0.0 remains gated. Later versions are planned. Release only after their acceptance gates pass; versions may change.
 
 | Version | Milestone | Acceptance gate |
 |---|---|---|

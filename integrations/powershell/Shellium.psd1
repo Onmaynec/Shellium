@@ -1,7 +1,7 @@
 @{
     RootModule = 'Shellium.psm1'
     ModuleVersion = '1.0.0'
-    PrivateData = @{ PSData = @{ Prerelease = 'rc1' } }
+    PrivateData = @{ PSData = @{ Prerelease = 'rc2' } }
     GUID = 'b22ff257-0564-4e4d-bb14-5110e513a24e'
     Author = 'Onmaynec'
     Description = 'Shellium session-only prompt customization'

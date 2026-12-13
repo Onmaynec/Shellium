@@ -6,7 +6,7 @@
 
 Windows shell customization framework for CMD, Windows PowerShell and PowerShell 7.
 
-**Current milestone: v1.0.0-rc.1 — Production preparation.** Includes optional per-user installation, prompt themes and Windows Terminal appearance fragments.
+**Current milestone: v1.0.0-rc.2 — Production preparation.** Includes optional per-user installation, prompt themes and Windows Terminal appearance fragments.
 
 ## Download & install (Windows x64)
 

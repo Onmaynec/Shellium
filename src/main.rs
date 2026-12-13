@@ -321,7 +321,7 @@ fn run(cli: Cli) -> Result<(String, bool), String> {
     match cli.command {
         Command::Health {json,strict}=>{
             let report=shellium::health::inspect(path);
-            let output=if json{ascii_json(&serde_json::to_value(report).map_err(|_|"cannot serialize health report")?)}else{report.checks.iter().map(|c|format!("[{}] {}: {}",c.state,c.component,c.detail)).collect::<Vec<_>>().join("\n")};
+            let output=if json{ascii_json(&serde_json::to_value(&report).map_err(|_|"cannot serialize health report")?)}else{report.checks.iter().map(|c|format!("[{}] {}: {}",c.state,c.component,c.detail)).collect::<Vec<_>>().join("\n")};
             Ok((output,!strict||report.healthy))
         }
         Command::Studio { color, classic } => { if classic { shellium::studio::interactive(path,color_enabled(color))?; } else { shellium::tui::interactive(path,color_enabled(color))?; } Ok((String::new(),true)) }

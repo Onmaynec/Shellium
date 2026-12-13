@@ -22,7 +22,7 @@ $temporaryHash=$temporaryZip+'.sha256'
 $publishedZip=$false
 try {
     [IO.Directory]::CreateDirectory($stage)|Out-Null
-    $files=@('target/release/shellium.exe','README.md','CHANGELOG.md','Setup.ps1','installer/Manage-Shellium.ps1','installer/Setup-Workspace.ps1','installer/Verify-Package.ps1','integrations/powershell/Shellium.psd1','integrations/powershell/Shellium.psm1','integrations/cmd/enable.cmd','integrations/cmd/disable.cmd','integrations/cmd/launch.cmd','integrations/clink/shellium.lua')
+    $files=@('target/release/shellium.exe','README.md','CHANGELOG.md','Setup.ps1','installer/Manage-Shellium.ps1','installer/Setup-Workspace.ps1','installer/Verify-Package.ps1','tests/acceptance.ps1','integrations/powershell/Shellium.psd1','integrations/powershell/Shellium.psm1','integrations/cmd/enable.cmd','integrations/cmd/disable.cmd','integrations/cmd/launch.cmd','integrations/clink/shellium.lua')
     foreach ($folder in @('docs','examples','schemas','assets')) {
         foreach ($file in Get-ChildItem -LiteralPath (Join-Path $source $folder) -Recurse -File) {
             $files+=@($file.FullName.Substring($source.Length+1).Replace('\','/'))
