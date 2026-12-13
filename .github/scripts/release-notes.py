@@ -13,16 +13,16 @@ if tag != f"v{version}":
 
 changelog = (root / "CHANGELOG.md").read_text(encoding="utf-8")
 match = re.search(
-    rf"^## {re.escape(tag)}(?:\\s|$)(.*?)(?=^## |\\Z)",
+    rf"^## {re.escape(tag)}(?:\s|$)(.*?)(?=^## |\Z)",
     changelog,
     re.M | re.S,
 )
 if not match:
     raise SystemExit("Release notes for this version were not found")
 
-notes = match.group(1).strip()
-if not notes:
+release_notes = match.group(1).strip()
+if not release_notes:
     raise SystemExit("Release notes section is empty")
 
-print(notes)
-print("\\n---\\n\\nThis is a release candidate. Automated checks passed; manual acceptance is tracked separately.")
+print(release_notes)
+print("\n---\n\nThis is a release candidate. Automated checks passed; manual acceptance is tracked separately.")
