@@ -1,6 +1,6 @@
 ﻿# Local package setup wizard. Run in the PowerShell edition you want to install.
 [CmdletBinding()]
-param([ValidateSet('Menu','Verify','Status','Install','Upgrade','Uninstall')][string]$Action='Menu',
+param([ValidateSet('Menu','Verify','Status','Install','Upgrade','Uninstall','Backups')][string]$Action='Menu',
       [ValidateSet('PowerShell','Cmd')][string]$Shell='PowerShell')
 $ErrorActionPreference='Stop'
 $root=$PSScriptRoot

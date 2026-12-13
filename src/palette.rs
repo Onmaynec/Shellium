@@ -16,6 +16,7 @@ pub const ENTRIES:&[Entry]=&[
     Entry{title:"Закладки",command:"shellium bookmark list",category:"Productivity",keywords:"bookmark project навигация"},
     Entry{title:"Избранное",command:"shellium favorite list",category:"Productivity",keywords:"favorite команды"},
     Entry{title:"Профили",command:"shellium profile list",category:"Settings",keywords:"profile тема"},
+    Entry{title:"Проверка конфигурации",command:"shellium health",category:"System",keywords:"health диагностика ошибки настройки"},
     Entry{title:"Диагностика",command:"shellium doctor",category:"System",keywords:"doctor ошибки"},
     Entry{title:"План межоболочечной команды",command:"shellium bridge plan date",category:"Bridge",keywords:"cmd powershell синтаксис"},
     Entry{title:"Версия Windows",command:"shellium bridge run windows-version",category:"Bridge",keywords:"cmd ver windows"},

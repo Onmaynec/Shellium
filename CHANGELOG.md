@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.9.0 — Release Candidate
+
+- Reconstruct malformed installer; preserve upgrade and rollback and add backup discovery.
+- Parse every tracked PowerShell script in 5.1 and 7 before integration tests.
+- Read-only, redacted configuration health report and regression tests.
+- Shared managed-path symlink/reparse-point guards for catalogs and visual settings.
+- Scrollable Studio dashboard layout and corrected package checksum line ending.
+- Document production acceptance gates and remaining manual checks.
+
 ## v0.8.0 — Distribution & Deployment
 
 - Portable Windows x64 ZIP, SHA-256 sidecar and per-file package manifest.

@@ -1,13 +1,13 @@
-# Distribution & Deployment — 0.8.0
+# Distribution & Deployment — 0.9.0
 
 ## Ready-to-use Windows x64 package
 
-A successful Windows CI run produces the artifact shellium-portable-windows-x64 with shellium-0.8.0-windows-x64.zip and its .sha256 sidecar. A version tag v0.8.0 triggers the release workflow, which runs all CI checks again and publishes a GitHub prerelease only if they succeed. Until that happens, use the CI artifact. No Rust or Git is required on a recipient's computer.
+A successful Windows CI run produces the artifact shellium-portable-windows-x64 with shellium-0.9.0-windows-x64.zip and its .sha256 sidecar. A version tag v0.9.0 triggers the release workflow, which runs all CI checks again and publishes a GitHub prerelease only if they succeed. Until that happens, use the CI artifact. No Rust or Git is required on a recipient's computer.
 
 Download both files from the same trusted GitHub release/run, then compare the SHA-256 independently before extracting:
 
-    Get-FileHash .\shellium-0.8.0-windows-x64.zip -Algorithm SHA256
-    Get-Content .\shellium-0.8.0-windows-x64.zip.sha256
+    Get-FileHash .\shellium-0.9.0-windows-x64.zip -Algorithm SHA256
+    Get-Content .\shellium-0.9.0-windows-x64.zip.sha256
 
 The first hex field must match. Extract to a new directory, open Windows PowerShell (5.1 or 7), change to that directory and run:
 
@@ -37,3 +37,5 @@ Replace ID with the 32-character identifier reported in the upgrade backup path.
 On a Windows x64 development machine: cargo build --release, then .\distribution\Build-Package.ps1. The builder checks the binary's version against Cargo.toml, packages a controlled file list, verifies package.json, emits a ZIP and SHA-256 file. Existing outputs are not overwritten. CI checks extracted files, tampering, install/upgrade/rollback in a sandbox. Publication uses a tag, not an unrestricted updater. Releases are prereleases during 0.x development.
 
 Scoop and WinGet: packaging preparation only; no submission or official package IDs claimed. The portable ZIP keeps target/release/shellium.exe as the executable path. A Scoop bucket can use the ZIP URL, SHA256 and bin path; users must opt in separately to profile installation. A WinGet ZIP portable manifest needs a confirmed public release URL, hash, publisher/package ID and manifest validation. See distribution/README.md. No self-update from the internet and no automatic install of downloaded code.
+
+See [Release candidate](RELEASE-CANDIDATE.md) for backup discovery and acceptance gates.

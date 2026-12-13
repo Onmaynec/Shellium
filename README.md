@@ -6,11 +6,15 @@
 
 Windows shell customization framework for CMD, Windows PowerShell and PowerShell 7.
 
-**Current milestone: v0.8.0 — Distribution & Deployment.** Includes optional per-user installation, prompt themes and Windows Terminal appearance fragments.
+**Current milestone: v0.9.0 — Release Candidate.** Includes optional per-user installation, prompt themes and Windows Terminal appearance fragments.
 
 ## Download & install (Windows x64)
 
 Use the portable ZIP and SHA-256 sidecar from a successful [GitHub Actions run](https://github.com/Onmaynec/Shellium/actions) or [Releases](https://github.com/Onmaynec/Shellium/releases) when published. Verify the archive, extract and run `.\Setup.ps1` in PowerShell. No Rust required. See [Distribution guide](docs/DISTRIBUTION.md).
+
+## Release candidate diagnostics
+
+Run `shellium health --json` to inspect configuration without writes. See [RC acceptance matrix](docs/RELEASE-CANDIDATE.md) for pending Windows compatibility, performance and release gates. The candidate is not yet a stable release.
 
 ## Build
 

@@ -1,6 +1,6 @@
 # Shellium — roadmap
 
-Milestones through v0.6.5 passed CI; v0.7.0 and v0.8.0 have source implementations pending acceptance. Later versions are planned. Release only after their acceptance gates pass; versions may change.
+Milestones through v0.7.0 passed CI; v0.8.0 Windows installation CI failed. v0.9.0 contains fixes and is pending acceptance. Later versions are planned. Release only after their acceptance gates pass; versions may change.
 
 | Version | Milestone | Acceptance gate |
 |---|---|---|
