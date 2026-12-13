@@ -6,7 +6,7 @@ if ($env:OS -ne 'Windows_NT' -or -not [Environment]::Is64BitProcess -or $env:PRO
 $source=Split-Path -Parent $PSScriptRoot
 $binary=Join-Path $source 'target\release\shellium.exe'
 $versionLine=& $binary --version
-if ($LASTEXITCODE -ne 0 -or $versionLine -notmatch '^shellium (\d+\.\d+\.\d+)$') { throw 'Build a release binary first.' }
+if ($LASTEXITCODE -ne 0 -or $versionLine -notmatch '^shellium (\d+\.\d+\.\d+(?:-rc\.[1-9][0-9]*)?)$') { throw 'Build a release binary first.' }
 $version=$Matches[1]
 $cargo=Get-Content -LiteralPath (Join-Path $source 'Cargo.toml') -Raw
 if ($cargo -notmatch ('(?m)^version\s*=\s*"'+[regex]::Escape($version)+'"\s*$')) { throw 'Binary and source versions differ.' }

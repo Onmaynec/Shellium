@@ -86,6 +86,7 @@ pub fn path(config_path: Option<&Path>) -> Result<PathBuf,String> {
 }
 pub fn load(config_path: Option<&Path>) -> Result<Option<Startup>,String> {
     let path = match path(config_path) { Ok(p) => p, Err(_) => return Ok(None) };
+    store::check_path(&path)?;
     match std::fs::symlink_metadata(&path) {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
         Err(e) => Err(format!("cannot inspect startup configuration: {}",e.kind())),
@@ -93,8 +94,46 @@ pub fn load(config_path: Option<&Path>) -> Result<Option<Startup>,String> {
     }
 }
 
+// A saved disabled configuration is also the durable opt-out for the
+// default welcome. An explicitly enabled startup.toml takes precedence.
+fn disabled_backup(config_path:Option<&Path>)->Result<Option<PathBuf>,String>{
+    let p=match path(config_path){Ok(p)=>p,Err(_)=>return Ok(None)};
+    let backup=p.with_file_name("startup.disabled.toml");
+    store::check_path(&backup)?;
+    match std::fs::symlink_metadata(&backup){
+        Err(e) if e.kind()==std::io::ErrorKind::NotFound=>Ok(None),
+        Err(e)=>Err(format!("cannot inspect disabled startup: {}",e.kind())),
+        Ok(_)=>{Startup::parse(&store::read_text(&backup)?)?;Ok(Some(backup))}
+    }
+}
+pub fn welcome_enabled(config_path:Option<&Path>)->Result<bool,String>{
+    if load(config_path)?.is_some(){return Ok(true);}
+    Ok(disabled_backup(config_path)?.is_none())
+}
+pub fn disable(config_path:Option<&Path>)->Result<bool,String>{
+    let p=path(config_path)?;
+    let current=load(config_path)?;
+    let previous=disabled_backup(config_path)?;
+    if current.is_none()&&previous.is_some(){return Ok(false);}
+    let spec=current.as_ref().cloned().unwrap_or_else(||preset("developer").expect("built-in startup"));
+    let backup=if previous.is_some(){
+        let nonce=std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_err(|_|"invalid clock")?.as_nanos();
+        p.with_file_name(format!("startup.disabled-{}-{nonce}.toml",std::process::id()))
+    }else{p.with_file_name("startup.disabled.toml")};
+    let raw=if current.is_some(){store::read_text(&p)?}else{toml::to_string_pretty(&spec).map_err(|_|"cannot serialize startup")?};
+    store::write_new(&backup,&raw)?;
+    if current.is_some(){
+        if store::read_text(&p)?!=raw{return Err("startup changed while creating backup; original retained".into());}
+        std::fs::remove_file(&p).map_err(|e|format!("cannot disable startup: {}",e.kind()))?;
+    }
+    Ok(true)
+}
 pub fn welcome(config_path: Option<&Path>,color:bool)->Result<String,String>{
-    let spec=load(config_path)?.unwrap_or_else(||preset("developer").expect("built-in startup"));
+    let spec=match load(config_path)?{
+        Some(spec)=>spec,
+        None if disabled_backup(config_path)?.is_some()=>return Ok(String::new()),
+        None=>preset("developer").expect("built-in startup"),
+    };
     let banner=spec.render(color)?;
     let heading=if color{"\x1b[38;2;45;212;191mSHELLIUM / Рабочее окружение\x1b[0m"}else{"SHELLIUM / Рабочее окружение"};
     Ok(format!("{banner}\n\n{heading}\n----------------------------------------\n  shellium studio   - настройки и темы\n  systeminfo        - информация о системе (PowerShell)\n  ipconfig          - сетевые подключения (PowerShell)\n  tasklist          - процессы (PowerShell)\n  shellium visual show - визуальные настройки\n  shellium plugin list - установленные расширения\n  shellium palette     - поиск команд\n  shellium monitor     - системный монитор\n  shellium bridge plan date - межоболочечные команды\n  shellium studio --classic - резервное меню\n  shellium health   - проверка конфигурации\n  shellium --help   - справка\n----------------------------------------"))

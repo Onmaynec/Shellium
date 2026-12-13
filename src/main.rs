@@ -31,7 +31,7 @@ struct Cli {
 #[derive(Subcommand)]
 enum Command {
     /// Inspect local configuration health without modifying files.
-    Health { #[arg(long)] json: bool },
+    Health { #[arg(long)] json: bool, #[arg(long)] strict: bool },
     /// Open the interactive terminal configuration studio.
     Studio { #[arg(long, value_enum, default_value = "auto")] color: Color, #[arg(long)] classic: bool },
     /// Manage local declarative extensions.
@@ -319,10 +319,10 @@ fn run(cli: Cli) -> Result<(String, bool), String> {
     let path = cli.config.as_deref();
     let profile = cli.profile.as_deref();
     match cli.command {
-        Command::Health {json}=>{
+        Command::Health {json,strict}=>{
             let report=shellium::health::inspect(path);
             let output=if json{ascii_json(&serde_json::to_value(report).map_err(|_|"cannot serialize health report")?)}else{report.checks.iter().map(|c|format!("[{}] {}: {}",c.state,c.component,c.detail)).collect::<Vec<_>>().join("\n")};
-            Ok((output,true))
+            Ok((output,!strict||report.healthy))
         }
         Command::Studio { color, classic } => { if classic { shellium::studio::interactive(path,color_enabled(color))?; } else { shellium::tui::interactive(path,color_enabled(color))?; } Ok((String::new(),true)) }
         Command::Plugin {command}=>{
@@ -510,7 +510,7 @@ fn run(cli: Cli) -> Result<(String, bool), String> {
                 }
                 StartupCommand::Status => {
                     let enabled = startup::load(path)?.is_some();
-                    serde_json::json!({"enabled":enabled}).to_string()
+                    serde_json::json!({"enabled":enabled,"welcome_enabled":startup::welcome_enabled(path)?}).to_string()
                 }
                 StartupCommand::Welcome { color } => startup::welcome(path,color_enabled(color))?,
                 StartupCommand::Render { color } => match startup::load(path)? {
@@ -518,14 +518,8 @@ fn run(cli: Cli) -> Result<(String, bool), String> {
                     None => String::new(),
                 },
                 StartupCommand::Disable => {
-                    let p = startup::path(path)?;
-                    if startup::load(path)?.is_some() {
-                        // Retain original settings so the user can re-enable them.
-                        let backup = p.with_file_name("startup.disabled.toml");
-                        shellium::store::write_new(&backup, &shellium::store::read_text(&p)?)?;
-                        std::fs::remove_file(p).map_err(|e| format!("cannot disable startup: {}",e.kind()))?;
-                        "Startup disabled; previous configuration saved as startup.disabled.toml".into()
-                    } else { "Startup already disabled".into() }
+                    if startup::disable(path)? { "Startup disabled; previous settings retained".into() }
+                    else { "Startup already disabled".into() }
                 }
             };
             Ok((output,true))

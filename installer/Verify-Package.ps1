@@ -18,7 +18,7 @@ $manifestPath=Join-Path $rootPath 'package.json'
 Assert-Regular $manifestPath
 if ((Get-Item -LiteralPath $manifestPath).Length -gt 65536) { throw 'Package manifest too large.' }
 $m=Get-Content -LiteralPath $manifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
-if ($m.schema -ne 1 -or $m.product -cne 'Shellium' -or $m.platform -cne 'windows-x64' -or $m.version -notmatch '^\d+\.\d+\.\d+$') { throw 'Unsupported package manifest.' }
+if ($m.schema -ne 1 -or $m.product -cne 'Shellium' -or $m.platform -cne 'windows-x64' -or $m.version -notmatch '^\d+\.\d+\.\d+(?:-rc\.[1-9][0-9]*)?$') { throw 'Unsupported package manifest.' }
 $required=@('target/release/shellium.exe','integrations/powershell/Shellium.psd1','integrations/powershell/Shellium.psm1','integrations/cmd/enable.cmd','integrations/cmd/disable.cmd','integrations/cmd/launch.cmd','installer/Manage-Shellium.ps1','installer/Verify-Package.ps1','Setup.ps1')
 $seen=@{}
 $entries=@($m.files)

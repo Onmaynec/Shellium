@@ -21,6 +21,10 @@ fn health_is_read_only_and_redacted(){
     assert!(!json.contains(private));
     let data:serde_json::Value=serde_json::from_str(&json).unwrap();
     assert_eq!(data["healthy"],false);
+    let strict=Command::new(env!("CARGO_BIN_EXE_shellium")).arg("--config").arg(&cfg).args(["health","--json","--strict"]).output().unwrap();
+    assert!(!strict.status.success());
+    let parsed:serde_json::Value=serde_json::from_slice(&strict.stdout).unwrap();
+    assert_eq!(parsed["healthy"],false);
     assert_eq!(fs::read_to_string(&cfg).unwrap(),format!("theme='{private}'"));
     fs::remove_dir_all(r).unwrap();
 }

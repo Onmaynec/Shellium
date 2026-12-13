@@ -20,7 +20,7 @@ pub fn inspect(path:Option<&Path>)->Report {
         checks.push(check("configuration",config::load(p,true).and_then(|c|store.theme(&c.theme).map(|_|())),"configuration or defaults valid","configuration invalid or theme unavailable"));
         checks.push(check("selection",store.selection().map(|_|()),"active selection valid or absent","active selection invalid or theme missing"));
         checks.push(check("visual",Visual::load(Some(p)).map(|_|()),"visual settings valid or absent","visual settings invalid"));
-        checks.push(check("startup",startup::load(Some(p)).map(|_|()),"startup valid or absent","startup settings invalid"));
+        checks.push(check("startup",startup::welcome_enabled(Some(p)).map(|_|()),"startup valid or absent","startup settings invalid"));
         checks.push(check("themes",store.list("themes").and_then(|names|{for n in names{store.theme(&n)?;}Ok(())}),"theme catalog valid","theme catalog contains an invalid entry"));
         checks.push(check("profiles",store.list("profiles").and_then(|names|{for n in names{store.profile(&n)?;}Ok(())}),"profile catalog valid","profile catalog contains an invalid entry"));
         match Registry::new(Some(p)).and_then(|r|r.list()) {

@@ -75,3 +75,24 @@ fn terminal_install_leaves_settings_untouched() {
     assert_eq!(fs::read(settings).unwrap(),b"{\"profiles\":[]}");
     fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn default_welcome_can_be_disabled_repeatedly(){
+    let dir=temp("welcome-optout");
+    let cfg=dir.join("shellium.toml");
+    let run=|args:&[&str]|cli().arg("--config").arg(&cfg).args(args).output().unwrap();
+    assert!(success(run(&["startup","welcome","--color","never"])).contains("SHELLIUM"));
+    success(run(&["startup","disable"]));
+    let backup=fs::read(dir.join("startup.disabled.toml")).unwrap();
+    assert!(success(run(&["startup","welcome"])).is_empty());
+    let status:serde_json::Value=serde_json::from_str(&success(run(&["startup","status"]))).unwrap();
+    assert_eq!(status["welcome_enabled"],false);
+    success(run(&["startup","disable"]));
+    success(run(&["startup","enable","compact"]));
+    assert!(success(run(&["startup","welcome"])).contains("SHELLIUM"));
+    success(run(&["startup","disable"]));
+    assert!(success(run(&["startup","welcome"])).is_empty());
+    assert_eq!(fs::read(dir.join("startup.disabled.toml")).unwrap(),backup);
+    assert_eq!(fs::read_dir(&dir).unwrap().count(),2);
+    fs::remove_dir_all(dir).unwrap();
+}
