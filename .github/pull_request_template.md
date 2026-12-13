@@ -1,18 +1,25 @@
-## Что изменилось
+## Summary
 
-## Связанные задачи
+<!-- Describe what changed and why. -->
 
-## Проверка
+## Related issues
 
-- [ ] Сборка и тесты Windows/Linux.
-- [ ] PowerShell 5.1/7 и CMD.
-- [ ] Проверка RustSec и документации.
-- [ ] Нет незаявленных изменений форматов настроек и профилей.
-- [ ] Описание изменений на русском.
+<!-- Link related issues using "Closes #123" where appropriate. -->
 
-## Риски и ограничения
+## Validation
 
-## Выпуск
+- [ ] Windows build and tests.
+- [ ] Linux build and tests.
+- [ ] PowerShell 5.1/7 and CMD checks, where applicable.
+- [ ] RustSec and documentation checks.
+- [ ] No unreported changes to configuration or profile formats.
+- [ ] All repository-facing text is in English.
 
-- [ ] Проверки завершены до слияния.
-- [ ] Тег и релиз соответствуют проверенному коммиту (для релизного PR).
+## Risks and limitations
+
+<!-- Describe compatibility concerns, migration steps, and known limitations. -->
+
+## Release
+
+- [ ] Required checks passed before merge.
+- [ ] Tag and release metadata match the validated commit (release pull requests only).
