@@ -1,0 +1,46 @@
+name: Shellium release
+on:
+  push:
+    tags:
+      - 'v*'
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+  publish:
+    needs: checks
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: shellium-portable-windows-x64
+          path: dist
+      - name: Validate tag and package checksum
+        shell: bash
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          cd dist
+          archive="shellium-${TAG#v}-windows-x64.zip"
+          test -f "$archive"
+          test -f "$archive.sha256"
+          [[ "$(find . -maxdepth 1 -type f | wc -l)" -eq 2 ]]
+          sha256sum --check --strict "$archive.sha256"
+      - name: Publish prerelease after checks
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          archive="dist/shellium-${TAG#v}-windows-x64.zip"
+          gh release create "$TAG" "$archive" "$archive.sha256" --verify-tag --prerelease --generate-notes --title "Shellium $TAG"

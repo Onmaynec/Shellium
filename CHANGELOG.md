@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.8.0 — Distribution & Deployment
+
+- Portable Windows x64 ZIP, SHA-256 sidecar and per-file package manifest.
+- Local verified setup wizard and CLI without Rust.
+- Managed payload rollback with ownership checks, undo backups and conflict protection.
+- CI distribution smoke tests and tag-triggered prerelease publication gated on CI.
+- Package-manager preparation and distribution/recovery documentation.
+
 ## v0.7.0 — Extension & Plugin Ecosystem
 
 - Declarative extension API v1, schema and example package.

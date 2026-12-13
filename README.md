@@ -6,7 +6,11 @@
 
 Windows shell customization framework for CMD, Windows PowerShell and PowerShell 7.
 
-**Current milestone: v0.6.0 — Interactive Theme Studio.** Includes optional per-user installation, prompt themes and Windows Terminal appearance fragments.
+**Current milestone: v0.8.0 — Distribution & Deployment.** Includes optional per-user installation, prompt themes and Windows Terminal appearance fragments.
+
+## Download & install (Windows x64)
+
+Use the portable ZIP and SHA-256 sidecar from a successful [GitHub Actions run](https://github.com/Onmaynec/Shellium/actions) or [Releases](https://github.com/Onmaynec/Shellium/releases) when published. Verify the archive, extract and run `.\Setup.ps1` in PowerShell. No Rust required. See [Distribution guide](docs/DISTRIBUTION.md).
 
 ## Build
 

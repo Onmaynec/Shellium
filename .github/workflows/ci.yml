@@ -3,6 +3,7 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+  workflow_call:
 permissions:
   contents: read
 jobs:
@@ -61,6 +62,26 @@ jobs:
         if: runner.os == 'Windows' && !cancelled()
         shell: pwsh
         run: .\tests\installation.ps1
+      - name: Package Windows x64
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: .\distribution\Build-Package.ps1
+      - name: Distribution checks (PowerShell 5.1)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: .\tests\distribution.ps1
+      - name: Distribution checks (PowerShell 7)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: .\tests\distribution.ps1
+      - if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: shellium-portable-windows-x64
+          path: |
+            dist/*.zip
+            dist/*.zip.sha256
+          if-no-files-found: error
       - if: runner.os == 'Windows'
         uses: actions/upload-artifact@v4
         with:

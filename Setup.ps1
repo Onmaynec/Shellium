@@ -1,4 +1,4 @@
-# Local package setup wizard. Run in the PowerShell edition you want to install.
+﻿# Local package setup wizard. Run in the PowerShell edition you want to install.
 [CmdletBinding()]
 param([ValidateSet('Menu','Verify','Status','Install','Upgrade','Uninstall')][string]$Action='Menu',
       [ValidateSet('PowerShell','Cmd')][string]$Shell='PowerShell')
@@ -13,15 +13,15 @@ if ($Action -ne 'Menu') { & $manager -Action $Action -Shell $Shell; return }
 while ($true) {
     Write-Host ''
     Write-Host "  SHELLIUM $($package.Version) / Setup" -ForegroundColor Cyan
-    Write-Host '  1. Open Studio (portable)'
-    Write-Host '  2. Check PowerShell installation'
-    Write-Host '  3. Install / upgrade PowerShell'
-    Write-Host '  4. Install / upgrade CMD'
-    Write-Host '  5. Remove managed PowerShell'
-    Write-Host '  6. Remove managed CMD'
-    Write-Host '  7. Check CMD installation'
-    Write-Host '  0. Exit'
-    $choice=Read-Host 'Choose number'
+    Write-Host '  1. Открыть Studio (portable)'
+    Write-Host '  2. Проверить установку PowerShell'
+    Write-Host '  3. Установить / обновить PowerShell'
+    Write-Host '  4. Установить / обновить CMD'
+    Write-Host '  5. Удалить управляемый PowerShell'
+    Write-Host '  6. Удалить управляемый CMD'
+    Write-Host '  7. Проверить установку CMD'
+    Write-Host '  0. Выход'
+    $choice=Read-Host 'Введите номер'
     try {
         if ($choice -eq '0' -or -not $choice) { return }
         if ($choice -eq '1') { & $binary studio; continue }
@@ -34,7 +34,7 @@ while ($true) {
             if ($status.Status -notin @('installed','not-installed')) { throw 'Installation requires recovery; no changes made.' }
             $operation=if ($status.Status -eq 'installed') {'Upgrade'} else {'Install'}
         } else { $operation='Uninstall' }
-        if ((Read-Host "$operation $target? Type yes to confirm") -ceq 'yes') {
+        if ((Read-Host "$operation $target? Введите yes для подтверждения") -ceq 'yes') {
             & $verify -Root $root|Out-Null
             & $manager -Action $operation -Shell $target
         }
