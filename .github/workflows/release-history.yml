@@ -1,0 +1,27 @@
+name: Архив релизов Shellium
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/release-history.json'
+      - '.github/workflows/release-history.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: shellium-release-history
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Восстановление исторических релизов
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: python3 .github/scripts/publish-release-history.py
