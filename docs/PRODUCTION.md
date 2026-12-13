@@ -1,39 +1,39 @@
-# Shellium 1.0.0-rc.2 — Production preparation
+# Shellium 1.0.0-rc.2 — подготовка стабильного выпуска
 
-The 0.9.0 CI run 49051811341 passed Windows and Linux, including both PowerShell editions, CMD, portable ZIP verification and changed-payload rollback in a sandbox. This candidate fixes the welcome opt-out and adds explicit installation verification and strict health exit status. RC.1 failed compilation due to ownership of the health report; RC.2 corrects this and tests healthy/unhealthy strict text and JSON modes. CI now stops dependent integration steps after a failure and records the resolved dependency tree and lockfile as artifacts for review. These artifacts do not themselves constitute a vulnerability audit or a committed dependency lock. The portable archive now includes the local acceptance helper. No stable release is claimed.
+Запуск CI 49051811341 версии 0.9.0 прошёл Windows и Linux, включая обе редакции PowerShell, CMD, проверку переносимого ZIP и откат изменённых файлов в песочнице. Кандидат исправляет отключение приветствия, добавляет явную проверку установки и строгий код завершения диагностики. RC.1 не компилировалась из-за владения отчётом; RC.2 исправляет это и проверяет исправные/неисправные конфигурации в строгом текстовом и JSON-режимах. CI прекращает зависимые интеграционные проверки после ошибки и сохраняет разрешённое дерево зависимостей и lock-файл в артефактах для анализа. Эти артефакты сами по себе не являются аудитом уязвимостей или зафиксированным в репозитории lock-файлом. Переносимый архив включает локальный инструмент приёмки. Стабильный выпуск пока не заявлен.
 
-## Manual acceptance (Windows 10 and 11 x64)
+## Ручная приёмка (Windows 10 и 11 x64)
 
-Run as a normal user in Windows PowerShell 5.1 and PowerShell 7, classic console and Windows Terminal where applicable. Record OS build and actual shell edition. The acceptance helper prints local version/build, health and prompt timing only; it does not collect host name, user name, IPs or command history.
+Выполняйте от обычного пользователя в Windows PowerShell 5.1 и PowerShell 7, в классической консоли и Windows Terminal, где применимо. Запишите сборку ОС и фактическую редакцию оболочки. Инструмент приёмки выводит только локальные версию/сборку, диагностику и время приглашения; не собирает имя хоста, пользователя, IP и историю команд.
 
     .\tests\acceptance.ps1 -Samples 20
 
-Use from an active session with the Shellium executable on PATH. Compare against 0.9.0 on the same machine; the first sample is not a fresh process startup measurement. Manually record startup time and results of:
+Используйте из активной сессии с бинарником Shellium в PATH. Сравните с 0.9.0 на том же компьютере; первый образец не является измерением запуска нового процесса. Вручную запишите время запуска и результаты:
 
-- Fresh install and restart; verify welcome, prompt, Studio navigation and RGB preview, keyboard Tab/Ctrl+A, narrow window and Esc restoration.
-- Native systeminfo.exe, tasklist /FO CSV, and pipelines remain native; bare known commands route only in supported interactive PowerShell.
-- Disable and re-enable startup; preserved backups and no default welcome after opt-out.
-- Status and Verify, upgrade, Backups and Rollback; check original profile preservation. Do not test destructive cases on a valuable profile without a backup; use the sandbox test suite.
-- CMD shortcut and original prompt restoration; bridge recipes remain explicit.
-- Test animation off, mono mode and accessibility with a keyboard.
+- Чистая установка и перезапуск; проверьте приветствие, приглашение, Studio и RGB-предпросмотр, Tab/Ctrl+A, узкое окно и восстановление при Esc.
+- Нативные systeminfo.exe, tasklist /FO CSV и конвейеры остаются нативными; отдельные известные команды маршрутизируются только в поддерживаемом интерактивном PowerShell.
+- Отключение и повторное включение приветствия: сохранённые копии и отсутствие стандартного приветствия после отказа.
+- Status и Verify, обновление, Backups и Rollback; проверьте сохранение исходного профиля. Не тестируйте разрушительные сценарии на ценном профиле без копии; используйте песочницу.
+- Ярлык CMD и восстановление исходного приглашения; рецепты моста остаются явными.
+- Проверьте отключённую анимацию, mono и доступность с клавиатуры.
 
-## Command contracts
+## Контракты команд
 
     shellium health --json --strict
     .\installer\Manage-Shellium.ps1 -Action Verify -Shell PowerShell
 
-Health strict exits nonzero for warning/error while preserving the JSON report. Without strict the established exit behavior is unchanged. Installer Verify is read-only and reports ActivationIntact, PayloadIntact, OriginalBackupIntact and Healthy; inspect Healthy in automation. For extracted ZIP use Setup.ps1 -Action VerifyInstallation. Neither command repairs data.
+Health strict возвращает ненулевой код при предупреждении/ошибке, сохраняя отчёт JSON. Без strict прежнее поведение кода завершения не меняется. Verify установщика не записывает файлы и сообщает ActivationIntact, PayloadIntact, OriginalBackupIntact и Healthy; в автоматизации проверяйте Healthy. Для распакованного ZIP используйте Setup.ps1 -Action VerifyInstallation. Ни одна команда не исправляет данные.
 
-Startup status retains enabled (custom startup.toml exists) and adds welcome_enabled (default or custom welcome will appear). startup disable also disables the built-in fallback and retains settings in startup.disabled.toml. Re-enabling with startup enable writes a new custom configuration; subsequent disables create separate backups rather than overwriting the first.
+Startup status сохраняет enabled (существует пользовательский startup.toml) и добавляет welcome_enabled (появится стандартное или пользовательское приветствие). startup disable отключает и встроенное резервное приветствие, сохраняя настройки в startup.disabled.toml. Повторное включение startup enable записывает новую пользовательскую конфигурацию; следующие отключения создают отдельные копии вместо перезаписи первой.
 
-## Publication gates
+## Условия публикации
 
-- [x] Previous 0.9.0 hosted CI passed.
-- [ ] Candidate CI passed (record the exact commit/run).
-- [ ] Windows 10 and Windows 11 manual acceptance.
-- [ ] Compare performance and review defects.
-- [ ] Maintainer selects license and commits LICENSE.
-- [ ] Review dependencies and vulnerability audit, release asset provenance and signing policy.
-- [ ] Maintainer approves stable version/tag.
+- [x] Предыдущая версия 0.9.0 прошла CI.
+- [ ] Кандидат прошёл CI (зафиксировать конкретный коммит и запуск).
+- [ ] Ручная приёмка Windows 10 и Windows 11.
+- [ ] Сравнение производительности и анализ дефектов.
+- [ ] Владелец выбирает лицензию и добавляет LICENSE.
+- [ ] Анализ зависимостей и аудит уязвимостей, происхождение артефактов и политика подписания.
+- [ ] Владелец утверждает стабильную версию и тег.
 
-The tag workflow accepts numeric 0.x tags and semantic RC tags, publishing them only as prereleases after CI. Stable 1.x tags are intentionally rejected until the maintainer updates the publication policy after acceptance. Rust binary/package version is 1.0.0-rc.2; PowerShell module uses numeric 1.0.0 with PSData prerelease rc2. No tag is created by this commit. No official package-manager listing or Authenticode signing is claimed.
+Workflow тегов принимает числовые теги 0.x и семантические RC-теги, публикуя их только как предварительные выпуски после CI. Стабильные теги 1.x намеренно отклоняются, пока владелец не обновит политику публикации после приёмки. Версия Rust-бинарника/пакета — 1.0.0-rc.2; модуль PowerShell использует числовую 1.0.0 с PSData prerelease rc2. Тег данным коммитом не создаётся. Официальные каталоги пакетных менеджеров и подпись Authenticode не заявлены.

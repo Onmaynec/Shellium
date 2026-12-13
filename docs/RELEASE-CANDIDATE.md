@@ -1,36 +1,36 @@
-# Shellium 0.9.0 — Release Candidate
+# Shellium 0.9.0 — кандидат на выпуск
 
-This is a source release candidate, not the first stable release. The 0.8.0 Windows CI failed because the installer parameter declaration was malformed and part of the script was duplicated. 0.9.0 reconstructs the installer from the previous validated source, retains rollback support, and adds a parser gate in Windows PowerShell 5.1 and PowerShell 7 before integration tests.
+Это кандидат в исходном коде, не первый стабильный выпуск. Windows CI 0.8.0 не прошла из-за повреждённого объявления параметров и дублирования части установщика. 0.9.0 восстанавливает установщик из предыдущих проверенных исходников, сохраняет откат и добавляет обязательный синтаксический анализ Windows PowerShell 5.1 и PowerShell 7 перед интеграционными тестами.
 
-## Diagnostics
+## Диагностика
 
     shellium health
     shellium health --json
     shellium --config C:\path\shellium.toml health --json
 
-Read-only checks of configuration, active selection, visual preferences, startup settings, themes, profiles and extension registry. Output avoids local paths, file contents and raw parser errors. A missing config uses defaults. Invalid or changed extensions are excluded and reported as a warning. No repairs are attempted. JSON schema_version=1; healthy=false denotes warning/error. The command returns success when the report is produced, even if unhealthy; check the healthy field in automation. This is not a complete security scan, installation verification or permission audit.
+Проверка без записи: конфигурация, активный выбор, визуальные настройки, запуск, темы, профили и реестр расширений. Вывод не включает локальные пути, содержимое файлов или исходные ошибки парсера. Отсутствующая конфигурация использует умолчания. Недействительные или изменённые расширения исключаются и отмечаются предупреждением. Исправлений не выполняется. JSON schema_version=1; healthy=false означает предупреждение/ошибку. В 0.9.0 команда возвращала успех при создании отчёта даже при неисправности; проверяйте healthy в автоматизации. Строгий режим появился позже (см. PRODUCTION.md). Это не полный аудит безопасности, установки или разрешений.
 
-Managed theme/profile paths and visual preferences now reject existing symlinks and reparse points, using the same guard as the extension registry. These checks are not race-proof and assume a trusted user-owned configuration directory. Explicit external config reads remain supported. Existing redirected managed directories may need relocation to regular local directories; no automatic migration.
+Управляемые пути тем, профилей и визуальных настроек отклоняют существующие символьные ссылки и reparse points общей проверкой реестра расширений. Проверка не защищает от всех состояний гонки и предполагает доверенный пользовательский каталог. Явное чтение внешней конфигурации поддерживается. Перенаправленные управляемые каталоги может потребоваться перенести в обычные локальные каталоги; автоматической миграции нет.
 
-## Backup discovery
+## Поиск резервных копий
 
     .\installer\Manage-Shellium.ps1 -Action Status -Shell PowerShell
     .\installer\Manage-Shellium.ps1 -Action Backups -Shell PowerShell
 
-Backups reports candidate identifiers, target, creation time and whether differing payload files are available and hash-matched. Restorable is a preflight hint, not a guarantee; Rollback rechecks ownership and integrity. Close other active sessions, then use -Action Rollback -BackupId ID only for the intended backup. Config data is not reverted. For an extracted package, Setup.ps1 -Action Backups also works.
+Backups сообщает идентификаторы кандидатов, цель, время создания и наличие отличающихся файлов с совпадающими хешами. Restorable — предварительная подсказка, не гарантия; Rollback повторно проверяет владение и целостность. Закройте остальные активные сессии, затем используйте -Action Rollback -BackupId ID только для нужной копии. Данные настроек не откатываются. Для распакованного пакета также работает Setup.ps1 -Action Backups.
 
-## Release acceptance matrix
+## Матрица приёмки
 
-| Gate | Required evidence |
+| Проверка | Необходимое подтверждение |
 |---|---|
-| Rust | Linux and Windows clippy, tests and release build |
-| PowerShell | Parse all tracked scripts in 5.1/7; session, productivity, presentation and installation suites |
-| CMD | Integration smoke tests |
-| Distribution | Verified ZIP, tamper rejection, install, changed-payload upgrade, backup discovery and rollback in sandbox |
-| Windows 10 x64 | Manual normal user test (22H2), classic console and Windows Terminal; record exact OS/build and PS versions |
-| Windows 11 x64 | Manual normal user test, startup, Studio resize/Esc, Ctrl+A/Tab, command routing, native pipeline behavior |
-| Performance | Measure-ShelliumPrompt cold and warm samples, compare before/after on same hardware; measure shell startup, no invented latency targets |
-| Recovery | Conflict preservation, failed upgrade, rollback and uninstall with original profile |
-| Publication | Decide project license, document support scope, review dependency audit and signing policy, verify actual release asset and hash |
+| Rust | Linux и Windows: clippy, тесты, release-сборка |
+| PowerShell | Разбор всех отслеживаемых скриптов в 5.1/7; тесты сессии, продуктивности, оформления и установки |
+| CMD | Интеграционные smoke-тесты |
+| Распространение | Проверенный ZIP, обнаружение подмены, установка, обновление изменённых файлов, поиск копий и откат в песочнице |
+| Windows 10 x64 | Ручная проверка обычным пользователем (22H2), классическая консоль и Windows Terminal; точные ОС/сборка и версии PS |
+| Windows 11 x64 | Ручная проверка обычным пользователем, запуск, изменение размера Studio/Esc, Ctrl+A/Tab, маршрутизация, нативные конвейеры |
+| Производительность | Холодные и прогретые образцы Measure-ShelliumPrompt, сравнение на одном оборудовании; измерение запуска оболочки без выдуманных значений |
+| Восстановление | Сохранение конфликтующих файлов, неудачное обновление, откат и удаление с исходным профилем |
+| Публикация | Выбор лицензии, документирование поддержки, анализ зависимостей и политики подписания, проверка реального артефакта и хеша |
 
-Do not mark a manual gate complete based on CI alone. Hosted Windows runners do not establish Windows 10 desktop compatibility. RC does not include a full dependency vulnerability audit, code signing, external penetration testing or a guarantee of production readiness. No LICENSE file was present at the time of this candidate; choose a license with the maintainer before distributing as open source. No stable tag is created by this change.
+Не отмечайте ручную проверку выполненной только по CI. Облачные Windows-раннеры не доказывают совместимость Windows 10 Desktop. RC не включает полный аудит уязвимостей зависимостей, подпись кода, внешнее тестирование на проникновение или гарантию готовности к эксплуатации. На момент кандидата LICENSE отсутствовал; согласуйте лицензию с владельцем до распространения как open source. Стабильный тег не создаётся.
