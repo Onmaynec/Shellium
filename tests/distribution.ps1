@@ -19,9 +19,9 @@ try {
     $verify=Join-Path $package 'installer\Verify-Package.ps1'
     $setup=Join-Path $package 'Setup.ps1'
     $checked=& $setup -Action Verify
-    Assert-True ($checked.Verified -and $checked.Version -eq '0.8.0') 'Extracted package did not verify.'
+    Assert-True ($checked.Verified -and $checked.Version -eq '0.9.0') 'Extracted package did not verify.'
     $bin=Join-Path $package 'target\release\shellium.exe'
-    Assert-True ((& $bin --version) -eq 'shellium 0.8.0') 'Portable executable version mismatch.'
+    Assert-True ((& $bin --version) -eq 'shellium 0.9.0') 'Portable executable version mismatch.'
     $tamper=Join-Path $package 'README.md'
     $original=[IO.File]::ReadAllBytes($tamper)
     Add-Content -LiteralPath $tamper -Value 'tampered'
@@ -53,6 +53,8 @@ try {
     $backup=@(Get-ChildItem -LiteralPath $status.BackupDirectory -Directory -Filter 'upgrade-*')
     Assert-True ($backup.Count -eq 1) 'Upgrade backup missing.'
     $backupId=$backup[0].Name.Substring(8)
+    $listed=@(& $manager -Action Backups -Shell PowerShell -SandboxRoot $sandbox)
+    Assert-True ($listed.Count -eq 1 -and $listed[0].Restorable -and $listed[0].BackupId -eq $backupId) 'Backup discovery failed.'
     & $manager -Action Rollback -Shell PowerShell -BackupId $backupId -SandboxRoot $sandbox
     Assert-True ((Get-FileHash -LiteralPath $installed).Hash -eq $oldHash) 'Rollback did not restore payload.'
     Assert-True ((Get-FileHash -LiteralPath $status.Destination).Hash -eq $profileHash) 'Profile changed during upgrade/rollback.'

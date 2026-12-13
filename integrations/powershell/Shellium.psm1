@@ -675,7 +675,7 @@ function Set-ShelliumPresentationStyle {
 function Get-ShelliumPresentationStatus {
     [CmdletBinding()]
     param()
-    [pscustomobject]@{ Style=$script:PresentationStyle; Animation=$script:ProgressEnabled; Active=$script:PresentationActive; Routing=[bool]$script:RoutingBinding; Commands=@('systeminfo','ipconfig','tasklist','dir'); Version='0.8.0' }
+    [pscustomobject]@{ Style=$script:PresentationStyle; Animation=$script:ProgressEnabled; Active=$script:PresentationActive; Routing=[bool]$script:RoutingBinding; Commands=@('systeminfo','ipconfig','tasklist','dir'); Version='0.9.0' }
 }
 function Write-ShelliumPaint {
     param([string]$Text,[ConsoleColor]$Color='White',[switch]$NoNewline)

@@ -42,7 +42,7 @@ try {
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     [IO.Compression.ZipFile]::CreateFromDirectory($stage,$temporaryZip,[IO.Compression.CompressionLevel]::Optimal,$false)
     $digest=(Get-FileHash -LiteralPath $temporaryZip -Algorithm SHA256).Hash.ToLowerInvariant()
-    [IO.File]::WriteAllText($temporaryHash,("$digest  $base.zip"+[Environment]::NewLine),[Text.Encoding]::ASCII)
+    [IO.File]::WriteAllText($temporaryHash,("$digest  $base.zip"+[char]10),[Text.Encoding]::ASCII)
     [IO.File]::Move($temporaryZip,$zip)
     $publishedZip=$true
     [IO.File]::Move($temporaryHash,$sha)

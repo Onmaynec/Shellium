@@ -39,7 +39,7 @@ $pending=New-Object 'System.Collections.Generic.Stack[string]'
 $pending.Push($rootPath)
 $count=0
 while ($pending.Count) {
-    foreach ($item in Get-ChildItem -LiteralPath $pending.Pop() -Force) {
+    foreach ($item in Get-ChildItem -LiteralPath ($pending.Pop()) -Force) {
         $count++
         if ($count -gt 1024 -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw 'Unexpected directory layout or reparse point.' }
         if ($item.PSIsContainer) { $pending.Push($item.FullName); continue }

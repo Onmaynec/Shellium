@@ -20,6 +20,14 @@ jobs:
         run: |
           git ls-files --eol -- '*.cmd'
           git ls-files --eol -- '*.cmd' | awk '$1 != "i/lf" { bad=1 } END { exit bad }'
+      - name: Parse PowerShell sources (5.1)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: .\tests\parse-powershell.ps1
+      - name: Parse PowerShell sources (7)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: .\tests\parse-powershell.ps1
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy

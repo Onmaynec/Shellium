@@ -1,6 +1,6 @@
 @{
     RootModule = 'Shellium.psm1'
-    ModuleVersion = '0.8.0'
+    ModuleVersion = '0.9.0'
     GUID = 'b22ff257-0564-4e4d-bb14-5110e513a24e'
     Author = 'Onmaynec'
     Description = 'Shellium session-only prompt customization'

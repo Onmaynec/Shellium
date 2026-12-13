@@ -21,7 +21,7 @@ try {
     $keys=Get-ShelliumKeyPreferences
     Assert-True (-not $keys.Enabled -and -not $keys.Routing -and $keys.Tab -eq 'native') 'Keyboard preferences failed.'
     $version=shellium --version
-    Assert-True ($version -eq 'shellium 0.8.0') 'CLI discovery failed.'
+    Assert-True ($version -eq 'shellium 0.9.0') 'CLI discovery failed.'
     $recipe=shellium bridge plan date | ConvertFrom-Json
     Assert-True ($recipe.shell -eq 'powershell') 'Bridge plan failed.'
     $hint=Get-ShelliumShellHint -Shell cmd -Line 'Get-Date'
