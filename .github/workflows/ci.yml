@@ -17,7 +17,7 @@ jobs:
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@stable
       - run: cargo generate-lockfile
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: resolved-lock
           path: Cargo.lock
@@ -80,7 +80,7 @@ jobs:
       - name: Record resolved dependencies
         shell: bash
         run: cargo tree --locked > dependency-tree.txt
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dependencies-${{ matrix.os }}
           path: |
@@ -136,7 +136,7 @@ jobs:
         shell: pwsh
         run: .\tests\distribution.ps1
       - if: runner.os == 'Windows'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: shellium-portable-windows-x64
           path: |
@@ -144,7 +144,7 @@ jobs:
             dist/*.zip.sha256
           if-no-files-found: error
       - if: runner.os == 'Windows'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: shellium-windows-x64
           path: |
