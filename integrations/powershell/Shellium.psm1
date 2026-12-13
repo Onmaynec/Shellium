@@ -675,7 +675,7 @@ function Set-ShelliumPresentationStyle {
 function Get-ShelliumPresentationStatus {
     [CmdletBinding()]
     param()
-    [pscustomobject]@{ Style=$script:PresentationStyle; Animation=$script:ProgressEnabled; Active=$script:PresentationActive; Routing=[bool]$script:RoutingBinding; Commands=@('systeminfo','ipconfig','tasklist','dir'); Version='0.6.5' }
+    [pscustomobject]@{ Style=$script:PresentationStyle; Animation=$script:ProgressEnabled; Active=$script:PresentationActive; Routing=[bool]$script:RoutingBinding; Commands=@('systeminfo','ipconfig','tasklist','dir'); Version='0.7.0' }
 }
 function Write-ShelliumPaint {
     param([string]$Text,[ConsoleColor]$Color='White',[switch]$NoNewline)
@@ -899,6 +899,12 @@ function Get-ShelliumKeyPreferences {
     [pscustomobject]@{ Enabled=$v.keys; Tab=$v.tab; Routing=$v.routing; EditorKeys=@($script:ExperienceKeys|ForEach-Object Chord); RoutingActive=[bool]$script:RoutingBinding }
 }
 
+function Get-ShelliumExtensions {
+    [CmdletBinding()]
+    param()
+    $raw=Invoke-ShelliumData @('plugin','list','--json')
+    ($raw -join [Environment]::NewLine)|ConvertFrom-Json -ErrorAction Stop
+}
 function Find-ShelliumCommand {
     [CmdletBinding()]
     param([string]$Query='')
@@ -1021,4 +1027,4 @@ function Disable-ShelliumPresentation {
     $script:PresentationActive=$false
 }
 $ExecutionContext.SessionState.Module.OnRemove = { try { Disable-ShelliumPresentation } finally { try { Disable-ShelliumKeys } finally { try { Disable-ShelliumFavoriteKey } finally { try { Disable-ShelliumSmart } finally { Disable-Shellium } } } } }
-Export-ModuleMember -Function Enable-Shellium, Disable-Shellium, Get-ShelliumSession, Update-ShelliumContext, Jump-Shellium, Save-ShelliumBookmark, Get-ShelliumFavorite, Invoke-ShelliumAlias, Enable-ShelliumSmart, Disable-ShelliumSmart, Get-ShelliumSmartStatus, Get-ShelliumHistoryStats, Measure-ShelliumPrompt, Enable-ShelliumContextProfile, Disable-ShelliumContextProfile, Get-ShelliumBookmark, Insert-ShelliumFavorite, Enable-ShelliumFavoriteKey, Disable-ShelliumFavoriteKey, Enable-ShelliumKeys, Disable-ShelliumKeys, Get-ShelliumKeys, Show-ShelliumSystemInfo, Show-ShelliumDirectory, Invoke-ShelliumCmd, Open-ShelliumStudio, Enable-ShelliumPresentation, Disable-ShelliumPresentation, Set-ShelliumPresentationStyle, Get-ShelliumPresentationStatus, Show-ShelliumNetwork, Show-ShelliumProcesses, Show-ShelliumPing, Show-ShelliumGitStatus, Resolve-ShelliumPresentationCommand, Show-ShelliumTree, Invoke-ShelliumBuild, Show-ShelliumVolumes, Get-ShelliumKeyPreferences, Find-ShelliumCommand, Get-ShelliumShellHint, Show-ShelliumError
+Export-ModuleMember -Function Enable-Shellium, Disable-Shellium, Get-ShelliumSession, Update-ShelliumContext, Jump-Shellium, Save-ShelliumBookmark, Get-ShelliumFavorite, Invoke-ShelliumAlias, Enable-ShelliumSmart, Disable-ShelliumSmart, Get-ShelliumSmartStatus, Get-ShelliumHistoryStats, Measure-ShelliumPrompt, Enable-ShelliumContextProfile, Disable-ShelliumContextProfile, Get-ShelliumBookmark, Insert-ShelliumFavorite, Enable-ShelliumFavoriteKey, Disable-ShelliumFavoriteKey, Enable-ShelliumKeys, Disable-ShelliumKeys, Get-ShelliumKeys, Show-ShelliumSystemInfo, Show-ShelliumDirectory, Invoke-ShelliumCmd, Open-ShelliumStudio, Enable-ShelliumPresentation, Disable-ShelliumPresentation, Set-ShelliumPresentationStyle, Get-ShelliumPresentationStatus, Show-ShelliumNetwork, Show-ShelliumProcesses, Show-ShelliumPing, Show-ShelliumGitStatus, Resolve-ShelliumPresentationCommand, Show-ShelliumTree, Invoke-ShelliumBuild, Show-ShelliumVolumes, Get-ShelliumKeyPreferences, Find-ShelliumCommand, Get-ShelliumShellHint, Show-ShelliumError, Get-ShelliumExtensions

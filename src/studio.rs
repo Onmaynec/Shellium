@@ -2,7 +2,7 @@
 use crate::{config, productivity::{Catalog,Kind}, render::Context, startup, store::{self,Profile,Store}, system, terminal, themes::{self,Layout,Segment,ThemeSpec}};
 use std::{io::{self,BufRead,Write},path::Path};
 
-const MENU:&str="\n===============================================\n  SHELLIUM STUDIO  /  Центр управления\n===============================================\n  1  Тема командной строки\n  2  Оформление окна Windows Terminal\n  3  Приветствие при запуске\n  4  Профили\n  5  Закладки, команды и алиасы\n  6  Импорт / экспорт тем\n  7  Диагностика\n  8  Быстрая настройка\n  9  Оформление вывода и анимации\n  0  Выход\n-----------------------------------------------\nВведите номер и нажмите Enter. 0 — назад или выход.";
+const MENU:&str="\n===============================================\n  SHELLIUM STUDIO  /  Центр управления\n===============================================\n  1  Тема командной строки\n  2  Оформление окна Windows Terminal\n  3  Приветствие при запуске\n  4  Профили\n  5  Закладки, команды и алиасы\n  6  Импорт / экспорт тем\n  7  Диагностика\n  8  Быстрая настройка\n  9  Оформление вывода и анимации\n 10  Расширения\n  0  Выход\n-----------------------------------------------\nВведите номер и нажмите Enter. 0 — назад или выход.";
 const SEGMENTS:&str="  user — пользователь | directory — путь (обязателен) | host — компьютер\n  time — время | date — дата | branch — Git-ветка | project — проект\n  ram — память | battery — батарея | admin — права администратора\n  duration — длительность | exit_code — успех | native_exit — код процесса | cpu — CPU";
 
 // Invalid editor field input preserves the last validated draft.
@@ -229,6 +229,58 @@ impl<R:BufRead,W:Write> Ui<R,W>{
             }
         }
     }
+    fn extensions(&mut self,config:Option<&Path>)->Result<(),String>{
+        let reg=crate::plugin::Registry::new(config)?;
+        loop{
+            self.say("\n--- Расширения Shellium / API 1 ---")?;
+            let entries=reg.list()?;
+            if entries.is_empty(){self.say("Нет установленных расширений.")?;}
+            for entry in entries{self.say(&format!("  {} — {}",entry.id,entry.state))?;}
+            self.say("1 Установить TOML (выключено)   2 Просмотр манифеста\n3 Одобрить и включить   4 Выключить   5 Удалить\n6 Импорт темы   7 Применить стиль вывода   0 Назад")?;
+            let Some(action)=self.ask("Выбор")? else{return Ok(())};
+            if action=="0"{return Ok(());}
+            let result=(||->Result<(),String>{
+                if action=="1"{
+                    let Some(path)=self.ask("Путь к файлу расширения TOML")? else{return Ok(())};
+                    let manifest=crate::plugin::Manifest::read(Path::new(&path))?;
+                    self.say(&serde_json::to_string_pretty(&manifest).map_err(|_|"cannot serialize manifest")?)?;
+                    if self.confirm("Установить пакет выключенным? (да/нет)")?{
+                        reg.install(Path::new(&path))?;
+                        self.say("Установлено. Для использования требуется одобрение.")?;
+                    }
+                    return Ok(());
+                }
+                if !matches!(action.as_str(),"2"|"3"|"4"|"5"|"6"|"7"){self.say("Выберите пункт меню.")?;return Ok(());}
+                let Some(id)=self.ask("Идентификатор расширения")? else{return Ok(())};
+                match action.as_str(){
+                    "2"|"3"=>{
+                        let status=reg.status(&id)?;
+                        self.say(&serde_json::to_string_pretty(&status).map_err(|_|"cannot serialize extension")?)?;
+                        if action=="3"&&self.confirm("Одобрить именно этот пакет? Команды являются непроверенным текстом (да/нет)")?{
+                            reg.enable(&id)?;
+                            self.say("Включено.")?;
+                        }
+                    },
+                    "4"=>{if self.confirm("Выключить расширение? (да/нет)")?{reg.disable(&id)?;self.say("Выключено.")?;}},
+                    "5"=>{if self.confirm("Удалить пакет? Импортированные темы и стиль останутся (да/нет)")?{reg.remove(&id)?;self.say("Удалено.")?;}},
+                    "6"=>{
+                        let status=reg.status(&id)?;
+                        if let Some(m)=status.manifest{for t in m.themes{self.say(&t.name)?;}}
+                        let Some(name)=self.ask("Имя темы")? else{return Ok(())};
+                        if self.confirm("Импортировать отдельную копию темы? (да/нет)")?{reg.import_theme(&id,&name)?;self.say("Импортировано. Активируйте тему в разделе Профили.")?;}
+                    },
+                    "7"=>{
+                        let status=reg.status(&id)?;
+                        if let Some(p)=status.manifest.and_then(|m|m.presentation){self.say(&format!("Стиль: {:?}, анимации: {}",p.style,p.animation))?;}
+                        if self.confirm("Изменить текущий стиль и анимации? (да/нет)")?{reg.apply_presentation(&id)?;self.say("Применено. Перезапустите оболочку.")?;}
+                    },
+                    _=>{}
+                }
+                Ok(())
+            })();
+            if let Err(e)=result{self.say(&format!("Ошибка: {}",themes::sanitize(&e,false)))?;}
+        }
+    }
     fn diagnostics(&mut self,config_path:Option<&Path>,store:&Store)->Result<(),String>{
         let effective=config_path.map(Path::to_path_buf).or_else(config::default_path);
         let status=match &effective{Some(p)=>config::load(p,config_path.is_none()).map(|_|"valid").unwrap_or("invalid or unreadable"),None=>"not configured"};
@@ -294,7 +346,7 @@ pub fn run<R:BufRead,W:Write>(input:R,output:W,config:Option<&Path>,color:bool)-
         let result=match action.as_str(){
             "0"=>return Ok(()),"1"=>ui.theme(&store),"2"=>ui.appearance(),"3"=>ui.startup(config),
             "4"=>ui.profiles(&store),"5"=>ui.productivity(config),"6"=>ui.transfer(&store),
-            "7"=>ui.diagnostics(config,&store),"8"=>ui.setup(config,&store),"9"=>ui.visual(config),
+            "7"=>ui.diagnostics(config,&store),"8"=>ui.setup(config,&store),"9"=>ui.visual(config),"10"=>ui.extensions(config),
             _=>ui.say("Введите номер из меню."),
         };
         if let Err(e)=result{ui.say(&format!("Studio: {}",themes::sanitize(&e,false)))?;}
@@ -305,7 +357,7 @@ pub fn section(config:Option<&Path>,color:bool,number:usize)->Result<(),String>{
     let store=Store::new(config);
     let result=match number{
         2=>ui.appearance(),3=>ui.startup(config),4=>ui.profiles(&store),5=>ui.productivity(config),
-        6=>ui.transfer(&store),7=>ui.diagnostics(config,&store),8=>ui.setup(config,&store),_=>Ok(()),
+        6=>ui.transfer(&store),7=>ui.diagnostics(config,&store),8=>ui.setup(config,&store),10=>ui.extensions(config),_=>Ok(()),
     };
     if let Err(e)=result{ui.say(&format!("Ошибка: {}",themes::sanitize(&e,false)))?;}
     let _=ui.ask("Enter — вернуться в Studio")?;

@@ -9,6 +9,7 @@ end
 local function register(name)
     clink.argmatcher(name):addflags("--help","--version","--config","--profile"):addarg({
         "bridge"..clink.argmatcher():addarg({"plan","run"}),
+        "plugin"..clink.argmatcher():addarg({"validate","list","show","install","enable","disable","remove","import-theme","apply-presentation"}),
         "palette",
         "monitor"..clink.argmatcher():addflags("--once","--color"),
         "route"..clink.argmatcher():addarg({"inspect"}),

@@ -16,6 +16,7 @@ const MENU:&[(&str,&str)]=&[
  ("Справка","Команды и управление"),
  ("Палитра команд","Поиск по названию и команде"),
  ("Системный монитор","CPU, RAM, питание и архитектура"),
+ ("Расширения","Локальные пакеты и управление доверием"),
  ("Выход","Возвращение в терминал"),
 ];
 
@@ -221,21 +222,21 @@ fn visual(config:Option<&Path>,color:bool)->Result<(),String>{
     }
 }
 
-fn command_palette(color:bool)->Result<(),String>{
+fn command_palette(config:Option<&Path>,color:bool)->Result<(),String>{
     let mut out=io::stdout();
     let mut query=String::new();
     let mut index=0usize;
     let mut detail=false;
     loop{
-        let entries=crate::palette::search(&query);
+        let entries=crate::palette::search_local(&query,config);
         if index>=entries.len(){index=entries.len().saturating_sub(1);}
         if let Some((w,h))=size_ok(&mut out,color).map_err(err)?{
             heading(&mut out,"Палитра • ввод поиска • ↑↓ • Enter подробности • Esc назад",color,w).map_err(err)?;
             row(&mut out,3,&format!("  Поиск: {query}_"),color,true,w).map_err(err)?;
             if detail {
                 if let Some(e)=entries.get(index){
-                    row(&mut out,6,e.title,color,false,w).map_err(err)?;
-                    row(&mut out,8,e.command,color,true,w).map_err(err)?;
+                    row(&mut out,6,&format!("[{}] {}",e.source,e.title),color,false,w).map_err(err)?;
+                    row(&mut out,8,&e.command,color,true,w).map_err(err)?;
                     row(&mut out,11,"Команда показана как текст. Выполните её сами.",color,false,w).map_err(err)?;
                     row(&mut out,13,"Esc — вернуться к поиску",color,false,w).map_err(err)?;
                 }
@@ -243,7 +244,7 @@ fn command_palette(color:bool)->Result<(),String>{
                 let visible=(h-8) as usize;
                 let start=index.saturating_sub(visible.saturating_sub(1));
                 for (i,e) in entries.iter().enumerate().skip(start).take(visible){
-                    row(&mut out,5+(i-start) as u16,&format!("{} {} | {}",if i==index{">"}else{" "},e.title,e.command),color,i==index,w).map_err(err)?;
+                    row(&mut out,5+(i-start) as u16,&format!("{} [{}] {} | {}",if i==index{">"}else{" "},e.source,e.title,e.command),color,i==index,w).map_err(err)?;
                 }
                 row(&mut out,h-2,&format!("Найдено: {}",entries.len()),color,false,w).map_err(err)?;
             }
@@ -385,14 +386,14 @@ pub fn interactive(config:Option<&Path>,color:bool)->Result<(),String>{
             match k.code{
                 KeyCode::Up=>index=step(index,MENU.len(),false),KeyCode::Down=>index=step(index,MENU.len(),true),
                 KeyCode::F(1)=>help(color)?,
-                KeyCode::F(2)=>command_palette(color)?,
-                KeyCode::Enter=>match index{0=>editor(&store,color)?,3=>{if profiles_panel(&store,color)?{break;}},8=>visual(config,color)?,9=>help(color)?,10=>command_palette(color)?,11=>monitor_panel(color)?,12=>return Ok(()),_=>break},
+                KeyCode::F(2)=>command_palette(config,color)?,
+                KeyCode::Enter=>match index{0=>editor(&store,color)?,3=>{if profiles_panel(&store,color)?{break;}},8=>visual(config,color)?,9=>help(color)?,10=>command_palette(config,color)?,11=>monitor_panel(color)?,12=>break,13=>return Ok(()),_=>break},
                 _=>{}
             }
         }
         // Text editors run in the normal terminal with cooked input.
         drop(guard);
-        crate::studio::section(config,color,index+1)?;
+        crate::studio::section(config,color,if index==12{10}else{index+1})?;
     }
 }
 
