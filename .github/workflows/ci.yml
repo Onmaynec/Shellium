@@ -8,7 +8,43 @@ on:
 permissions:
   contents: read
 jobs:
+  resolve:
+    name: Resolve dependencies
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo generate-lockfile
+      - uses: actions/upload-artifact@v4
+        with:
+          name: resolved-lock
+          path: Cargo.lock
+          if-no-files-found: error
+  audit:
+    name: RustSec audit
+    needs: resolve
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: resolved-lock
+          path: audit-input
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo install cargo-audit --version 0.22.2 --locked
+      - name: Audit the exact dependency resolution
+        run: cargo audit --file audit-input/Cargo.lock
+  docs:
+    name: Documentation checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 .github/scripts/check-docs.py
   test:
+    needs: resolve
     strategy:
       fail-fast: false
       matrix:
@@ -16,6 +52,12 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: resolved-lock
+          path: .
       - name: Verify CMD index line endings
         shell: bash
         run: |
@@ -32,9 +74,9 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy
-      - run: cargo clippy --all-targets -- -D warnings
-      - run: cargo test --all-targets
-      - run: cargo build --release
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked --all-targets
+      - run: cargo build --locked --release
       - name: Record resolved dependencies
         shell: bash
         run: cargo tree --locked > dependency-tree.txt
