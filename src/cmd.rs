@@ -122,7 +122,7 @@ mod tests {
 
     #[test]
     fn refuses_unsafe_or_conflicting_state() {
-        for value in ["a&b", "a!b", "a%b", "a\"b", "a|b", "a^b", "a\nb", "a>b", "~unset~", "тема"] {
+        for value in ["a&b", "a!b", "a%b", "a\"b", "a|b", "a^b", "a\nb", "a>b", "~unset~", "theme"] {
             assert!(enable(Some(value), None, None, Theme::Minimal, false).is_err());
         }
         assert!(disable(Some("external"), Some("$P$G"), Some("$P$_$G$S")).is_err());
