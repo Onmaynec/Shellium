@@ -10,7 +10,7 @@ pub const ENTRIES:&[Entry]=&[
     Entry{title:"Network Connections",command:"Show-ShelliumNetwork",category:"PowerShell",keywords:"ipconfig network IP"},
     Entry{title:"Processes",command:"Show-ShelliumProcesses",category:"PowerShell",keywords:"tasklist process memory"},
     Entry{title:"File Tree",command:"Show-ShelliumTree",category:"PowerShell",keywords:"tree folder directory"},
-    Entry{title:"Files",command:"Show-ShelliumDirectory",category:"PowerShell",keywords:"dir ls папка"},
+    Entry{title:"Files",command:"Show-ShelliumDirectory",category:"PowerShell",keywords:"dir ls folder"},
     Entry{title:"Visual Settings",command:"shellium visual show",category:"Settings",keywords:"style animation keys animation"},
     Entry{title:"Keyboard Settings",command:"Get-ShelliumKeyPreferences",category:"PowerShell",keywords:"keys tab ctrl hotkeys"},
     Entry{title:"Bookmarks",command:"shellium bookmark list",category:"Productivity",keywords:"bookmark project navigation"},
@@ -18,10 +18,10 @@ pub const ENTRIES:&[Entry]=&[
     Entry{title:"Profiles",command:"shellium profile list",category:"Settings",keywords:"profile theme"},
     Entry{title:"Configuration Check",command:"shellium health",category:"System",keywords:"health diagnostics errors settings"},
     Entry{title:"Diagnostics",command:"shellium doctor",category:"System",keywords:"doctor errors"},
-    Entry{title:"План межоболочечной commands",command:"shellium bridge plan date",category:"Bridge",keywords:"cmd powershell syntax"},
+    Entry{title:"Cross-Shell Command Plan",command:"shellium bridge plan date",category:"Bridge",keywords:"cmd powershell syntax"},
     Entry{title:"Windows Version",command:"shellium bridge run windows-version",category:"Bridge",keywords:"cmd ver windows"},
     Entry{title:"Classic Menu",command:"shellium studio --classic",category:"Studio",keywords:"classic menu"},
-    Entry{title:"Проверка syntaxа",command:"shellium route inspect --shell cmd -- Get-Date",category:"Bridge",keywords:"route hint shell hint"},
+    Entry{title:"Syntax Check",command:"shellium route inspect --shell cmd -- Get-Date",category:"Bridge",keywords:"route hint shell hint"},
 ];
 pub fn search(query:&str)->Vec<&'static Entry>{
     let query=query.to_lowercase();
