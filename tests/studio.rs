@@ -16,8 +16,8 @@ fn edit_preview_save_and_no_overwrite(){
     let cfg=root.join("shellium.toml");
     let script="1\nworkbench\n1\nmy-studio\n2\n999 0 0\n2\n20 30 40\n6\nuser,directory,project\n10\nyes\n0\n";
     let output=run(script,&cfg);
-    assert!(output.contains("Не принято:"));
-    assert!(output.contains("Сохранено."));
+    assert!(output.contains("Rejected:"));
+    assert!(output.contains("Saved."));
     let store=Store::new(Some(&cfg));
     let spec=store.theme("my-studio").unwrap();
     assert_eq!(spec.palette.user,"#141E28");
@@ -68,10 +68,10 @@ fn appearance_and_startup_export(){
 fn russian_palette_and_confirm(){
     let root=temp("russian");
     let cfg=root.join("shellium.toml");
-    let out=run("1\nworkbench\n1\nrussian-test\n2\n2\n3\nred\n4\nff0000\n10\nда\n0\n",&cfg);
-    assert!(out.contains("Центр управления"));
-    assert!(out.contains("Сохранено."));
-    let spec=Store::new(Some(&cfg)).theme("russian-test").unwrap();
+    let out=run("1\nworkbench\n1\nenglish-test\n2\n2\n3\nred\n4\nff0000\n10\nyes\n0\n",&cfg);
+    assert!(out.contains("Control Center"));
+    assert!(out.contains("Saved."));
+    let spec=Store::new(Some(&cfg)).theme("english-test").unwrap();
     assert_eq!(spec.palette.user,"#60A5FA");
     assert_eq!(spec.palette.directory,"#FF0000");
     assert_eq!(spec.palette.accent,"#FF0000");
