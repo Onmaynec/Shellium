@@ -319,7 +319,7 @@ fn rgb_input(s:&str)->Result<String,String>{
     let s=s.trim();
     if let Ok(n)=s.parse::<usize>(){if n>0 && n<=COLORS.len(){return Ok(COLORS[n-1].1.into());}}
     let lower=s.to_lowercase();
-    let exact=match lower.as_str(){"red"|"red"=>Some("#FF0000"),"blue"|"blue"=>Some("#0000FF"),"green"|"green"|"green"=>Some("#00FF00"),"yellow"|"yellow"|"yellow"=>Some("#FFFF00"),"black"|"black"|"black"=>Some("#000000"),"white"|"white"=>Some("#FFFFFF"),_=>COLORS.iter().find(|(name,_)|*name==lower).map(|(_,hex)|*hex)};
+    let exact=match lower.as_str(){"red"=>Some("#FF0000"),"blue"=>Some("#0000FF"),"green"=>Some("#00FF00"),"yellow"=>Some("#FFFF00"),"black"=>Some("#000000"),"white"=>Some("#FFFFFF"),_=>COLORS.iter().find(|(name,_)|*name==lower).map(|(_,hex)|*hex)};
     if let Some(hex)=exact{return Ok(hex.into());}
     if s.len()==6 && s.bytes().all(|b|b.is_ascii_hexdigit()){return Ok(format!("#{}",s.to_ascii_uppercase()));}
     let parts=s.split_whitespace().collect::<Vec<_>>();
