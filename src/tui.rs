@@ -4,20 +4,20 @@ use crossterm::{cursor::{Hide,Show,MoveTo},event::{self,Event,KeyCode,KeyEvent,K
 use std::{io::{self,Write,IsTerminal},path::Path};
 
 const MENU:&[(&str,&str)]=&[
- ("Редактор темы RGB","Цвета, расположение prompt, сохранение темы"),
- ("Оформление Windows Terminal","Шрифты, фон, прозрачность и профиль окна"),
- ("Приветственный экран","Логотип и информация при запуске"),
- ("Профили","Создание и активация"),
- ("Закладки и команды","Избранное, алиасы и навигация"),
- ("Импорт / экспорт","Перенос тем TOML"),
- ("Диагностика","Сведения о системе и настройках"),
- ("Быстрая настройка","Выбор темы и приветствия"),
- ("Визуальные настройки","Стиль, анимация, маршрутизация и клавиши"),
- ("Справка","Команды и управление"),
- ("Палитра команд","Поиск по названию и команде"),
- ("Системный монитор","CPU, RAM, питание и архитектура"),
- ("Расширения","Локальные пакеты и управление доверием"),
- ("Выход","Возвращение в терминал"),
+ ("RGB Theme Editor","Colors, prompt layout, and theme saving"),
+ ("Windows Terminal Appearance","Fonts, background, transparency, and window profile"),
+ ("Welcome Screen","Logo and startup information"),
+ ("Профили","Create and Activate"),
+ ("Bookmarks and Commands","Favorites, aliases, and navigation"),
+ ("Import / Export","Transfer TOML themes"),
+ ("Диагностика","System and configuration information"),
+ ("Быстрая настройка","Choose a theme and greeting"),
+ ("Визуальные настройки","Style, animation, routing, and keys"),
+ ("Справка","Commands and controls"),
+ ("Палитра команд","Search by name and command"),
+ ("Системный монитор","CPU, RAM, power, and architecture"),
+ ("Расширения","Local packages and trust management"),
+ ("Выход","Return to terminal"),
 ];
 
 struct Screen;
@@ -84,19 +84,19 @@ fn update_rgb(spec:&mut ThemeSpec,index:usize,channel:usize,delta:i16){
 fn size_ok(out:&mut impl Write,color:bool)->io::Result<Option<(u16,u16)>>{
     let (w,h)=terminal::size()?;
     if w<62 || h<20 {
-        heading(out,"Увеличьте окно до 62 × 20 или Esc для выхода.",color,w)?;
+        heading(out,"Resize the window to at least 62 × 20 or press Esc to exit.",color,w)?;
         out.flush()?;
         Ok(None)
     }else{Ok(Some((w,h)))}
 }
 fn select_theme(store:&Store,color:bool)->Result<Option<ThemeSpec>,String>{
     let names=store.list("themes")?;
-    if names.is_empty(){return Err("Нет доступных тем".into());}
+    if names.is_empty(){return Err("No themes available".into());}
     let mut index=0usize;
     let mut out=io::stdout();
     loop{
         if let Some((w,h))=size_ok(&mut out,color).map_err(err)?{
-            heading(&mut out,"Выберите исходную тему • ↑↓ Enter • Esc назад",color,w).map_err(err)?;
+            heading(&mut out,"Select a source theme • ↑↓ Enter • Esc back",color,w).map_err(err)?;
             let visible=(h-4) as usize;
             let start=index.saturating_sub(visible-1);
             for (i,name) in names.iter().enumerate().skip(start).take(visible){
@@ -121,8 +121,8 @@ fn editor(store:&Store,color:bool)->Result<(),String>{
     let mut out=io::stdout();
     loop{
         if let Some((w,_))=size_ok(&mut out,color).map_err(err)?{
-            heading(&mut out,"RGB редактор • ↑↓ цвет • ←→ канал • +/- значение",color,w).map_err(err)?;
-            for (i,label) in ["Пользователь","Путь","Акцент"].iter().enumerate(){
+            heading(&mut out,"RGB editor • ↑↓ color • ←→ channel • +/- value",color,w).map_err(err)?;
+            for (i,label) in ["User","Path","Accent"].iter().enumerate(){
                 let v=rgb(palette(&draft,i));
                 row(&mut out,3+i as u16,&format!("  {label:14} {}  R {:3} G {:3} B {:3}",palette(&draft,i),v[0],v[1],v[2]),color,i==field,w).map_err(err)?;
                 if color {
@@ -130,7 +130,7 @@ fn editor(store:&Store,color:bool)->Result<(),String>{
                 }
             }
             row(&mut out,7,&format!("  Канал: {}  |  {:?}  |  пробел: изменить layout",["R","G","B"][channel],draft.layout),color,false,w).map_err(err)?;
-            row(&mut out,9,"  ПРЕДПРОСМОТР",color,false,w).map_err(err)?;
+            row(&mut out,9,"  PREVIEW",color,false,w).map_err(err)?;
             let fixture=Context{user:"dev",directory:"C:/Shellium",branch:Some("main")};
             let plain=themes::preview(&draft,fixture,false,false)?;
             let fits=plain.lines().all(|line|line.chars().count()<w.saturating_sub(3) as usize);
@@ -139,9 +139,9 @@ fn editor(store:&Store,color:bool)->Result<(),String>{
             for (i,line) in preview.lines().take(2).enumerate(){
                 queue!(out,MoveTo(2,10+i as u16),Print(line),ResetColor).map_err(err)?;
             }
-            row(&mut out,14,"  N: имя   S: сохранить   A: сохранить и активировать",color,false,w).map_err(err)?;
-            row(&mut out,15,&format!("  Имя новой темы: {name}{}",if editing_name{"_"}else{""}),color,editing_name,w).map_err(err)?;
-            row(&mut out,16,if confirm{"  Enter — подтвердить запись; Esc — отменить запись"}else{"  Shift +/-: шаг 16   Esc: назад без сохранения"},color,confirm,w).map_err(err)?;
+            row(&mut out,14,"  N: name   S: save   A: save and activate",color,false,w).map_err(err)?;
+            row(&mut out,15,&format!("  New theme name: {name}{}",if editing_name{"_"}else{""}),color,editing_name,w).map_err(err)?;
+            row(&mut out,16,if confirm{"  Enter — confirm write; Esc — cancel write"}else{"  Shift +/-: step 16   Esc: back without saving"},color,confirm,w).map_err(err)?;
             row(&mut out,18,&message,color,false,w).map_err(err)?;
             out.flush().map_err(err)?;
         }
@@ -157,9 +157,9 @@ fn editor(store:&Store,color:bool)->Result<(),String>{
                     let result=store.save_theme(&draft);
                     match result{
                         Ok(())=>{
-                            message=if activate{match store.select(&Profile{schema_version:1,theme:draft.name.clone(),ascii:false}){Ok(())=>"Сохранено и выбрано. Перезапустите оболочку.".into(),Err(e)=>format!("Тема сохранена, но не активирована: {e}")}}else{"Тема сохранена. Активируйте её через Профили.".into()};
+                            message=if activate{match store.select(&Profile{schema_version:1,theme:draft.name.clone(),ascii:false}){Ok(())=>"Saved and selected. Restart the shell.".into(),Err(e)=>format!("Theme saved but not activated: {e}")}}else{"Theme saved. Activate it through Profiles.".into()};
                         },
-                        Err(e)=>message=format!("Ошибка: {e}"),
+                        Err(e)=>message=format!("Error: {e}"),
                     }
                     confirm=false;
                 },
@@ -185,7 +185,7 @@ fn editor(store:&Store,color:bool)->Result<(),String>{
             KeyCode::Char(' ')=>draft.layout=if draft.layout==Layout::SingleLine{Layout::MultiLine}else{Layout::SingleLine},
             KeyCode::Char('n'|'N')=>editing_name=true,
             KeyCode::Char('s'|'S'|'a'|'A')=>{
-                if !themes::valid_name(&name)||themes::builtin(&name).is_some(){message="Введите новое имя латиницей через N.".into();}
+                if !themes::valid_name(&name)||themes::builtin(&name).is_some(){message="Enter a new name using Latin characters via N.".into();}
                 else{activate=matches!(k.code,KeyCode::Char('a'|'A'));confirm=true;}
             },
             _=>{}
@@ -200,10 +200,10 @@ fn visual(config:Option<&Path>,color:bool)->Result<(),String>{
     let mut confirm=false;
     loop{
         if let Some((w,_))=size_ok(&mut out,color).map_err(err)?{
-            heading(&mut out,"Оформление • ↑↓ выбор • Enter/пробел изменение",color,w).map_err(err)?;
-            let entries=[format!("Стиль: {:?}",v.style),format!("Анимация: {}",v.animation),format!("Маршрутизация: {}",v.routing),format!("Горячие клавиши: {}",v.keys),format!("Tab: {:?}",v.tab),"Сохранить".into()];
+            heading(&mut out,"Appearance • ↑↓ select • Enter/Space change",color,w).map_err(err)?;
+            let entries=[format!("Style: {:?}",v.style),format!("Animation: {}",v.animation),format!("Routing: {}",v.routing),format!("Hotkeys: {}",v.keys),format!("Tab: {:?}",v.tab),"Save".into()];
             for (i,item) in entries.iter().enumerate(){row(&mut out,3+i as u16,&format!("  {} {item}",if i==index{">"}else{" "}),color,i==index,w).map_err(err)?;}
-            row(&mut out,10,if confirm{"Enter — записать настройки, Esc — отмена"}else{"Esc — выйти без сохранения"},color,false,w).map_err(err)?;
+            row(&mut out,10,if confirm{"Enter — write settings, Esc — cancel"}else{"Esc — exit without saving"},color,false,w).map_err(err)?;
             row(&mut out,12,&message,color,false,w).map_err(err)?;
             out.flush().map_err(err)?;
         }
@@ -212,7 +212,7 @@ fn visual(config:Option<&Path>,color:bool)->Result<(),String>{
         let (w,h)=terminal::size().map_err(err)?;
         if (w<62||h<20)&&k.code!=KeyCode::Esc{continue;}
         if confirm{
-            match k.code{KeyCode::Enter=>{v.save(config)?;message="Сохранено. Перезапустите оболочку.".into();confirm=false;},KeyCode::Esc=>confirm=false,_=>{}}
+            match k.code{KeyCode::Enter=>{v.save(config)?;message="Saved. Restart the shell.".into();confirm=false;},KeyCode::Esc=>confirm=false,_=>{}}
             continue;
         }
         match k.code{
@@ -231,14 +231,14 @@ fn command_palette(config:Option<&Path>,color:bool)->Result<(),String>{
         let entries=crate::palette::search_local(&query,config);
         if index>=entries.len(){index=entries.len().saturating_sub(1);}
         if let Some((w,h))=size_ok(&mut out,color).map_err(err)?{
-            heading(&mut out,"Палитра • ввод поиска • ↑↓ • Enter подробности • Esc назад",color,w).map_err(err)?;
-            row(&mut out,3,&format!("  Поиск: {query}_"),color,true,w).map_err(err)?;
+            heading(&mut out,"Palette • enter search • ↑↓ • Enter details • Esc back",color,w).map_err(err)?;
+            row(&mut out,3,&format!("  Search: {query}_"),color,true,w).map_err(err)?;
             if detail {
                 if let Some(e)=entries.get(index){
                     row(&mut out,6,&format!("[{}] {}",e.source,e.title),color,false,w).map_err(err)?;
                     row(&mut out,8,&e.command,color,true,w).map_err(err)?;
-                    row(&mut out,11,"Текст команды не проверен; изучите его перед запуском.",color,false,w).map_err(err)?;
-                    row(&mut out,13,"Esc — вернуться к поиску",color,false,w).map_err(err)?;
+                    row(&mut out,11,"Command text is unverified; review it before running.",color,false,w).map_err(err)?;
+                    row(&mut out,13,"Esc — return to search",color,false,w).map_err(err)?;
                 }
             }else{
                 let visible=(h-8) as usize;
@@ -246,7 +246,7 @@ fn command_palette(config:Option<&Path>,color:bool)->Result<(),String>{
                 for (i,e) in entries.iter().enumerate().skip(start).take(visible){
                     row(&mut out,5+(i-start) as u16,&format!("{} [{}] {} | {}",if i==index{">"}else{" "},e.source,e.title,e.command),color,i==index,w).map_err(err)?;
                 }
-                row(&mut out,h-2,&format!("Найдено: {}",entries.len()),color,false,w).map_err(err)?;
+                row(&mut out,h-2,&format!("Found: {}",entries.len()),color,false,w).map_err(err)?;
             }
             out.flush().map_err(err)?;
         }
@@ -267,7 +267,7 @@ fn command_palette(config:Option<&Path>,color:bool)->Result<(),String>{
 fn percent(used:Option<f64>)->String{
     match used.filter(|x|x.is_finite()){
         Some(p)=>{let p=p.clamp(0.,100.);let n=(p/5.).round() as usize;format!("[{}{}] {:5.1}%","█".repeat(n),"░".repeat(20-n),p)},
-        None=>"нет данных".into(),
+        None=>"no data".into(),
     }
 }
 fn monitor_panel(color:bool)->Result<(),String>{
@@ -279,17 +279,17 @@ fn monitor_panel(color:bool)->Result<(),String>{
     loop{
         if dirty {
         if let Some((w,_))=size_ok(&mut out,color).map_err(err)?{
-            heading(&mut out,"Системный монитор • пробел пауза • R обновить • Esc назад",color,w).map_err(err)?;
+            heading(&mut out,"System monitor • Space pause • R refresh • Esc back",color,w).map_err(err)?;
             row(&mut out,3,&format!("  CPU  {}",percent(snapshot.cpu_percent)),color,false,w).map_err(err)?;
             let used=snapshot.ram_total_bytes.zip(snapshot.ram_available_bytes).filter(|(t,_)|*t>0).map(|(t,a)|100.*t.saturating_sub(a) as f64/t as f64);
             row(&mut out,5,&format!("  RAM  {}",percent(used)),color,false,w).map_err(err)?;
             if let Some((t,a))=snapshot.ram_total_bytes.zip(snapshot.ram_available_bytes){
                 row(&mut out,6,&format!("  {:.2} / {:.2} GiB",t.saturating_sub(a) as f64/1073741824.,t as f64/1073741824.),color,false,w).map_err(err)?;
             }
-            row(&mut out,8,&format!("  Батарея: {}",snapshot.battery_percent.map_or("нет данных".into(),|p|format!("{p}%"))),color,false,w).map_err(err)?;
-            row(&mut out,9,&format!("  Питание: {}",match snapshot.ac_connected{Some(true)=>"сеть",Some(false)=>"батарея",None=>"нет данных"}),color,false,w).map_err(err)?;
+            row(&mut out,8,&format!("  Battery: {}",snapshot.battery_percent.map_or("no data".into(),|p|format!("{p}%"))),color,false,w).map_err(err)?;
+            row(&mut out,9,&format!("  Питание: {}",match snapshot.ac_connected{Some(true)=>"AC power",Some(false)=>"battery",None=>"no data"}),color,false,w).map_err(err)?;
             row(&mut out,11,&format!("  {} / {} / потоки: {:?}",snapshot.platform,snapshot.architecture,snapshot.available_threads),color,false,w).map_err(err)?;
-            row(&mut out,13,if paused{"  Обновление остановлено"}else{"  Обновление примерно раз в секунду; данные локальные"},color,false,w).map_err(err)?;
+            row(&mut out,13,if paused{"  Updates paused"}else{"  Refreshes about once per second; data is local"},color,false,w).map_err(err)?;
             out.flush().map_err(err)?;
         }
         dirty=false;
@@ -319,15 +319,15 @@ fn profiles_panel(store:&Store,color:bool)->Result<bool,String>{
         let names=store.list("profiles")?;
         if index>=names.len(){index=names.len().saturating_sub(1);}
         if let Some((w,h))=size_ok(&mut out,color).map_err(err)?{
-            heading(&mut out,"Профили • ↑↓ выбор • Enter активация • Esc назад",color,w).map_err(err)?;
+            heading(&mut out,"Profiles • ↑↓ select • Enter activate • Esc back",color,w).map_err(err)?;
             let active=store.selection()?.map(|p|p.theme).unwrap_or_else(||"default".into());
-            row(&mut out,3,&format!("  Активная тема: {active}"),color,false,w).map_err(err)?;
+            row(&mut out,3,&format!("  Active theme: {active}"),color,false,w).map_err(err)?;
             let visible=(h-9) as usize;
             let start=index.saturating_sub(visible.saturating_sub(1));
             for (i,name) in names.iter().enumerate().skip(start).take(visible){
                 row(&mut out,5+(i-start) as u16,&format!("  {} {name}",if i==index{">"}else{" "}),color,i==index,w).map_err(err)?;
             }
-            let footer=confirm.as_ref().map_or("N — создать профиль в классическом редакторе".into(),|name|format!("Enter — активировать {name}; Esc — отменить"));
+            let footer=confirm.as_ref().map_or("N — create profile in classic editor".into(),|name|format!("Enter — activate {name}; Esc — cancel"));
             row(&mut out,h-3,&footer,color,false,w).map_err(err)?;
             row(&mut out,h-2,&message,color,false,w).map_err(err)?;
             out.flush().map_err(err)?;
@@ -337,7 +337,7 @@ fn profiles_panel(store:&Store,color:bool)->Result<bool,String>{
         let (w,h)=terminal::size().map_err(err)?;
         if (w<62||h<20)&&k.code!=KeyCode::Esc{continue;}
         if let Some(name)=confirm.as_ref(){
-            match k.code{KeyCode::Esc=>confirm=None,KeyCode::Enter=>{let p=store.profile(name)?;store.select(&p)?;message="Активировано. Перезапустите оболочку.".into();confirm=None;},_=>{}}
+            match k.code{KeyCode::Esc=>confirm=None,KeyCode::Enter=>{let p=store.profile(name)?;store.select(&p)?;message="Activated. Restart the shell.".into();confirm=None;},_=>{}}
             continue;
         }
         match k.code{
@@ -355,8 +355,8 @@ fn help(color:bool)->Result<(),String>{
     let mut out=io::stdout();
     loop{
         if let Some((w,_))=size_ok(&mut out,color).map_err(err)?{
-            heading(&mut out,"Справка • Esc назад",color,w).map_err(err)?;
-            for (i,l) in ["shellium studio --classic — старые меню","shellium visual show — настройки JSON","shellium bridge plan date — план команды","shellium bridge run date — выполнить рецепт","Tab — прогноз или автодополнение","Ctrl+A — выделить редактируемую строку","Ctrl+Space — меню дополнения","Show-ShelliumTree — дерево файлов","Invoke-ShelliumBuild -Release — сборка","systeminfo.exe — исходная команда Windows"].iter().enumerate(){
+            heading(&mut out,"Help • Esc back",color,w).map_err(err)?;
+            for (i,l) in ["shellium studio --classic — classic menus","shellium visual show — JSON settings","shellium bridge plan date — command plan","shellium bridge run date — run recipe","Tab — prediction or completion","Ctrl+A — select the editable line","Ctrl+Space — completion menu","Show-ShelliumTree — file tree","Invoke-ShelliumBuild -Release — build","systeminfo.exe — original Windows command"].iter().enumerate(){
                 row(&mut out,3+i as u16,l,color,false,w).map_err(err)?;
             }
             out.flush().map_err(err)?;
@@ -373,14 +373,14 @@ pub fn interactive(config:Option<&Path>,color:bool)->Result<(),String>{
         let mut out=io::stdout();
         loop{
             if let Some((w,h))=size_ok(&mut out,color).map_err(err)?{
-                heading(&mut out,"Центр управления  /  ↑↓ Enter • Esc выход",color,w).map_err(err)?;
+                heading(&mut out,"Control Center / ↑↓ Enter • Esc exit",color,w).map_err(err)?;
                 let visible=(h-6) as usize;
                 let start=index.saturating_sub(visible.saturating_sub(1));
                 for (i,(title,_)) in MENU.iter().enumerate().skip(start).take(visible){
                     row(&mut out,3+(i-start) as u16,&format!("  {} {title}",if i==index{">"}else{" "}),color,i==index,w).map_err(err)?;
                 }
                 row(&mut out,h-3,MENU[index].1,color,false,w).map_err(err)?;
-                row(&mut out,h-2,"  F1 — справка | F2 — поиск | Ctrl+C — выход",color,false,w).map_err(err)?;
+                row(&mut out,h-2,"  F1 — help | F2 — search | Ctrl+C — exit",color,false,w).map_err(err)?;
                 out.flush().map_err(err)?;
             }
             let k=next_key().map_err(err)?;
