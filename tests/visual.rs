@@ -18,7 +18,7 @@ fn visual_cli_roundtrip_and_studio(){
     let mut out=Vec::new();
     studio::run(Cursor::new(b"9\n1\n4\n0\n0\n"),&mut out,Some(&cfg),false).unwrap();
     assert_eq!(before,fs::read(root.join("visual.toml")).unwrap());
-    studio::run(Cursor::new("9\n2\n4\n6\nда\n0\n".as_bytes()),&mut out,Some(&cfg),false).unwrap();
+    studio::run(Cursor::new("9\n2\n4\n6\nyes\n0\n".as_bytes()),&mut out,Some(&cfg),false).unwrap();
     let saved=Visual::load(Some(&cfg)).unwrap();
     assert_eq!(saved.style,Style::Minimal);
     assert!(saved.animation && !saved.routing && !saved.keys);
