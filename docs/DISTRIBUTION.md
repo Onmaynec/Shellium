@@ -1,43 +1,51 @@
-# Распространение и развёртывание — 1.0.0-rc.4
+# Distribution and Deployment — 1.0.0-rc.4
 
-## Готовый пакет Windows x64
+## Windows x64 Package
 
-Успешный запуск Windows CI создаёт артефакт shellium-portable-windows-x64 с архивом shellium-1.0.0-rc.4-windows-x64.zip и отдельным файлом .sha256. Тег v1.0.0-rc.4 запускает workflow релиза, который повторяет все проверки CI и публикует предварительный выпуск GitHub только при успехе. До этого используйте артефакт CI. Rust и Git на компьютере получателя не требуются.
+A successful Windows CI run creates the `shellium-portable-windows-x64` artifact containing `shellium-1.0.0-rc.4-windows-x64.zip` and a separate `.sha256` file. The `v1.0.0-rc.4` tag starts the release workflow, which repeats all CI checks and publishes a GitHub pre-release only if they pass. Until then, use the CI artifact. Rust and Git are not required on the recipient's machine.
 
-Загрузите оба файла из одного доверенного релиза или запуска GitHub, затем независимо сравните SHA-256 перед распаковкой:
+Download both files from the same trusted release or GitHub run, then independently compare SHA-256 before extracting:
 
-    Get-FileHash .\shellium-1.0.0-rc.4-windows-x64.zip -Algorithm SHA256
-    Get-Content .\shellium-1.0.0-rc.4-windows-x64.zip.sha256
+```powershell
+Get-FileHash .\shellium-1.0.0-rc.4-windows-x64.zip -Algorithm SHA256
+Get-Content .\shellium-1.0.0-rc.4-windows-x64.zip.sha256
+```
 
-Первое шестнадцатеричное поле должно совпасть. Распакуйте в новый каталог, откройте Windows PowerShell (5.1 или 7), перейдите в каталог и выполните:
+The first hexadecimal field must match. Extract to a new directory, open Windows PowerShell (5.1 or 7), navigate to the directory, and run:
 
-    .\Setup.ps1 -Action Verify
-    .\Setup.ps1
+```powershell
+.\Setup.ps1 -Action Verify
+.\Setup.ps1
+```
 
-Меню позволяет открыть Studio, проверить установку, установить, обновить или удалить. Для явной операции:
+The menu lets you open Studio, verify the installation, install, upgrade, or uninstall. For an explicit operation:
 
-    .\Setup.ps1 -Action Install -Shell PowerShell
-    .\Setup.ps1 -Action Install -Shell Cmd
-    .\Setup.ps1 -Action Upgrade -Shell PowerShell
+```powershell
+.\Setup.ps1 -Action Install -Shell PowerShell
+.\Setup.ps1 -Action Install -Shell Cmd
+.\Setup.ps1 -Action Upgrade -Shell PowerShell
+```
 
-Закройте остальные активные оболочки перед обновлением и откройте новую после него. Установка выполняется отдельно в каждой редакции PowerShell. CMD использует ярлык Shellium CMD в меню «Пуск». Нет обязательных прав администратора, AutoRun в реестре, изменений системного PATH или обхода политики выполнения. Если скрипты блокируются, изучите исходники и следуйте утверждённой политике своей организации; не отключайте защиту глобально.
+Close other active shells before upgrading and open a new one afterward. Installation is performed separately for each PowerShell edition. CMD uses the Shellium CMD shortcut in the Start menu. No administrator rights are required, no registry AutoRun or system PATH changes are made, and execution policy is not bypassed. If scripts are blocked, inspect the sources and follow your organization's approved policy; do not disable protection globally.
 
-Переносимый CLI: .\target\release\shellium.exe studio. По умолчанию используется обычная конфигурация пользователя; для изолированных данных укажите --config с отдельным локальным путём. Архив включает документацию, примеры, схемы и интеграции. Не помещайте личные данные в корень распакованного пакета: проверка отклоняет неуказанные файлы. Пакет не является подписью Authenticode; контрольная сумма защищает целостность относительно доверенного ожидаемого хеша, но не удостоверяет издателя. Изменённый проверяющий скрипт не может удостоверить сам себя.
+Portable CLI: `./target/release/shellium.exe studio`. The normal user configuration is used by default; for isolated data, pass `--config` with a separate local path. The archive includes documentation, examples, schemas, and integrations. Do not place personal data in the extracted package root: verification rejects unlisted files. The package is not Authenticode-signed; the checksum protects integrity relative to a trusted expected hash but does not authenticate the publisher. A modified verifier cannot attest to itself.
 
-## Локальное обновление и откат
+## Local Upgrade and Rollback
 
-Загрузите и распакуйте более новый пакет, проверьте архив и манифест. Выполните Setup.ps1 -Action Upgrade. Управляемый установщик проверяет хеши, сохраняет изменённые старые файлы и прежний манифест в installation-backups/upgrade-ID. Если обновлённая установка исправна, но требуется предыдущий набор файлов:
+Download and extract a newer package, then verify the archive and manifest. Run `Setup.ps1 -Action Upgrade`. The managed installer verifies hashes and saves modified old files and the previous manifest under `installation-backups/upgrade-ID`. If the upgraded installation is healthy but you need the previous file set:
 
-    .\installer\Manage-Shellium.ps1 -Action Rollback -Shell PowerShell -BackupId ID
+```powershell
+.\installer\Manage-Shellium.ps1 -Action Rollback -Shell PowerShell -BackupId ID
+```
 
-Замените ID на 32-символьный идентификатор из пути резервной копии. Установщик проверяет принадлежность копии, текущий профиль, текущие файлы и старые хеши. Профиль сохраняется и создаётся копия для отмены отката. Пригодны только копии со всеми необходимыми отличающимися файлами (обычно непосредственно предыдущее обновление). Данные настроек, тем и расширений не откатываются. Закройте остальные оболочки. Прерванная запись требует ручной проверки и восстановления; это не атомарная при аварии транзакция.
+Replace ID with the 32-character identifier from the backup path. The installer checks backup ownership, the current profile, current files, and old hashes. The profile is preserved, and a backup is created to undo the rollback. Only backups containing all required changed files are suitable (usually the immediately preceding upgrade). Settings, themes, and extension data are not rolled back. Close other shells. An interrupted write requires manual inspection and recovery; this is not crash-atomic transaction handling.
 
-## Сборка и публикация
+## Build and Publish
 
-На компьютере разработчика Windows x64 выполните cargo build --release, затем .\distribution\Build-Package.ps1. Сборщик сверяет версию бинарника с Cargo.toml, упаковывает контролируемый перечень файлов, проверяет package.json, создаёт ZIP и файл SHA-256. Существующие результаты не перезаписываются. CI проверяет распакованные файлы, обнаружение изменений, установку, обновление и откат в песочнице. Публикация выполняется по тегу, а не через неограниченный механизм обновлений. В процессе разработки 0.x выпуски являются предварительными; кандидаты RC также предварительные.
+On a Windows x64 developer machine, run `cargo build --release`, then `.\distribution\Build-Package.ps1`. The packager compares the binary version with Cargo.toml, packages a controlled file list, validates package.json, and creates a ZIP and SHA-256 file. Existing outputs are not overwritten. CI checks extracted files, change detection, installation, upgrade, and rollback in a sandbox. Publishing is tag-based, not through an unrestricted update mechanism. During development, 0.x releases are pre-releases; RC candidates are also pre-releases.
 
-Scoop и WinGet: только подготовка упаковки; подача и официальные идентификаторы пакетов не заявлены. В переносимом ZIP бинарник находится в target/release/shellium.exe. Scoop может использовать URL архива, SHA256 и путь bin; установку профиля пользователь отдельно подтверждает. Для манифеста WinGet ZIP portable нужны подтверждённый публичный URL релиза, хеш, издатель/ID пакета и валидация. См. distribution/README.md. Нет самостоятельного обновления из интернета и автоматической установки загруженного кода.
+Scoop and WinGet: packaging preparation only; submission and official package identifiers are not claimed. In the portable ZIP, the binary is at `target/release/shellium.exe`. Scoop may use the archive URL, SHA256, and bin path; the user separately confirms shell profile installation. A WinGet portable ZIP manifest requires a verified public release URL, hash, publisher/package ID, and validation. See `distribution/README.md`. There is no self-updater that downloads from the internet or automatically installs downloaded code.
 
-См. [кандидат на выпуск](RELEASE-CANDIDATE.md) для поиска резервных копий и условий приёмки.
+See the [release candidate guide](RELEASE-CANDIDATE.md) for backup discovery and acceptance conditions.
 
-Условия стабильного выпуска: [подготовка к выпуску](PRODUCTION.md).
+Stable release requirements: [production readiness](PRODUCTION.md).
