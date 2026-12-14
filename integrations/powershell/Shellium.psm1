@@ -612,12 +612,12 @@ function Show-ShelliumSystemInfo {
     } finally { Write-Progress -Id 451 -Activity 'Shellium' -Completed; $ProgressPreference=$oldProgress }
     if ($AsObject) { return $data }
     Write-ShelliumTitle "SYSTEM INFORMATION"
-    Write-ShelliumSection 'ОПЕРАЦИОННАЯ СИСТЕМА'
+    Write-ShelliumSection 'OPERATING SYSTEM'
     Write-ShelliumLabel 'OS' $data.OS
     Write-ShelliumLabel 'Version' "$($data.Version) / $($data.Build)"
     Write-ShelliumLabel 'Installed' $data.Installed
     Write-ShelliumLabel 'Boot Time' $data.Boot
-    Write-ShelliumLabel 'Uptime' ('{0}д {1}ч {2}м' -f $up.Days,$up.Hours,$up.Minutes)
+    Write-ShelliumLabel 'Uptime' ('{0}d {1}h {2}m' -f $up.Days,$up.Hours,$up.Minutes)
     Write-ShelliumLabel 'Time Zone' $data.TimeZone
     Write-ShelliumSection 'HARDWARE'
     Write-ShelliumLabel 'Manufacturer' $data.Manufacturer
@@ -732,7 +732,7 @@ function Show-ShelliumProcesses {
         [pscustomobject]@{ Id=$_.Id; Name=$_.ProcessName; MemoryMiB=[Math]::Round($_.WorkingSet64/1MB,1); CpuSeconds=$_.CPU }
     })
     if ($AsObject) { return $items }
-    Write-ShelliumTitle "PROCESSES / TOP $Top ПО ПАМЯТИ"
+    Write-ShelliumTitle "PROCESSES / TOP $Top BY MEMORY"
     Write-ShelliumPaint ('  {0,7}  {1,12}  {2}' -f 'PID','RAM MiB','Name') DarkCyan
     foreach ($item in $items) {
         Write-ShelliumPaint ('  {0,7}  {1,12:N1}  {2}' -f $item.Id,$item.MemoryMiB,(ConvertTo-ShelliumSafeText $item.Name $false)) $(if ($item.MemoryMiB -ge 512) {'Yellow'} else {'White'})
@@ -859,7 +859,7 @@ function Show-ShelliumGitStatus {
         if ($null -ne $saved) { Set-Variable LASTEXITCODE -Scope Global -Value $savedValue }
         else { Remove-Variable LASTEXITCODE -Scope Global -ErrorAction SilentlyContinue }
     }
-    Write-ShelliumTitle 'GIT / СOSТОЯНИЕ'
+    Write-ShelliumTitle 'GIT / STATUS'
     foreach ($line in $lines) {
         $safe=ConvertTo-ShelliumSafeText $line $false
         $color=if ($line.StartsWith('##')) {'Cyan'} elseif ($line.StartsWith('??')) {'Yellow'} elseif ($line.StartsWith(' D') -or $line.StartsWith('D ')) {'Red'} else {'Green'}
@@ -934,10 +934,10 @@ function Show-ShelliumError {
     [CmdletBinding()]
     param([System.Management.Automation.ErrorRecord]$Record)
     if (-not $Record) {
-        if ($global:Error.Count -eq 0) { Write-ShelliumPaint '  No сохранённых ошибок.' DarkGray; return }
+        if ($global:Error.Count -eq 0) { Write-ShelliumPaint '  No saved errors.' DarkGray; return }
         $Record=$global:Error[0]
     }
-    Write-ShelliumTitle 'ПOSЛЕДНЯЯ ОШИБКА'
+    Write-ShelliumTitle 'LAST ERROR'
     Write-ShelliumPaint ('  '+(ConvertTo-ShelliumSafeText $Record.Exception.Message $false)) Red
     Write-ShelliumLabel 'Category' $Record.CategoryInfo.Category
     Write-ShelliumLabel 'Identifier' $Record.FullyQualifiedErrorId
