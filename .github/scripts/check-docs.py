@@ -1,7 +1,8 @@
-"""Validate repository-local Markdown links, release version, and migrated English entry points."""
+"""Validate local Markdown links, version consistency, and the repository English-only policy."""
 from pathlib import Path
 import re
 import sys
+import subprocess
 import tomllib
 from urllib.parse import unquote
 
@@ -15,16 +16,31 @@ if f"v{version}" not in readme:
 if not re.search(rf"(?m)^## v{re.escape(version)}(?:\s|$)", changes):
     errors.append("CHANGELOG: current version section is missing")
 
-# These files have completed the English-only migration in this change.
-english_only_files = [
-    root / "README.md",
-    root / "CONTRIBUTING.md",
-    root / ".github/pull_request_template.md",
-]
-for path in english_only_files:
-    content = path.read_text(encoding="utf-8")
+# Enforce English-only text in every tracked, maintained text file. This intentionally
+# checks source comments, test fixtures, examples, scripts, metadata, and documentation.
+text_suffixes = {
+    ".md", ".rs", ".ps1", ".psm1", ".psd1", ".cmd", ".lua", ".py",
+    ".toml", ".json", ".yml", ".yaml", ".txt", ".xml", ".svg",
+}
+tracked = subprocess.run(
+    ["git", "ls-files", "-z"],
+    cwd=root,
+    check=True,
+    stdout=subprocess.PIPE,
+).stdout.decode("utf-8").split("\\0")
+for relative in tracked:
+    if not relative:
+        continue
+    path = root / relative
+    if path.suffix.lower() not in text_suffixes or not path.is_file():
+        continue
+    try:
+        content = path.read_text(encoding="utf-8")
+    except UnicodeDecodeError:
+        errors.append(f"{relative}: tracked text file is not UTF-8")
+        continue
     if re.search(r"[А-Яа-яЁё]", content):
-        errors.append(f"{path.relative_to(root)}: contains non-English Cyrillic text")
+        errors.append(f"{relative}: contains non-English Cyrillic text")
 
 # Validate local links in all maintained Markdown pages while the remaining
 # documentation is migrated in follow-up commits.
