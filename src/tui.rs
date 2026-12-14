@@ -7,17 +7,17 @@ const MENU:&[(&str,&str)]=&[
  ("RGB Theme Editor","Colors, prompt layout, and theme saving"),
  ("Windows Terminal Appearance","Fonts, background, transparency, and window profile"),
  ("Welcome Screen","Logo and startup information"),
- ("Профили","Create and Activate"),
+ ("Profiles","Create and Activate"),
  ("Bookmarks and Commands","Favorites, aliases, and navigation"),
  ("Import / Export","Transfer TOML themes"),
- ("Диагностика","System and configuration information"),
- ("Быстрая настройка","Choose a theme and greeting"),
- ("Визуальные настройки","Style, animation, routing, and keys"),
- ("Справка","Commands and controls"),
- ("Палитра команд","Search by name and command"),
- ("Системный монитор","CPU, RAM, power, and architecture"),
- ("Расширения","Local packages and trust management"),
- ("Выход","Return to terminal"),
+ ("Diagnostics","System and configuration information"),
+ ("Quick Setup","Choose a theme and greeting"),
+ ("Visual Settings","Style, animation, routing, and keys"),
+ ("Help","Commands and controls"),
+ ("Command Palette","Search by name and command"),
+ ("System Monitor","CPU, RAM, power, and architecture"),
+ ("Extensions","Local packages and trust management"),
+ ("Exit","Return to terminal"),
 ];
 
 struct Screen;
@@ -129,7 +129,7 @@ fn editor(store:&Store,color:bool)->Result<(),String>{
                     queue!(out,MoveTo(w-7,3+i as u16),SetBackgroundColor(Color::Rgb{r:v[0],g:v[1],b:v[2]}),Print("     "),ResetColor).map_err(err)?;
                 }
             }
-            row(&mut out,7,&format!("  Канал: {}  |  {:?}  |  пробел: изменить layout",["R","G","B"][channel],draft.layout),color,false,w).map_err(err)?;
+            row(&mut out,7,&format!("  Channel: {}  |  {:?}  |  Space: change layout",["R","G","B"][channel],draft.layout),color,false,w).map_err(err)?;
             row(&mut out,9,"  PREVIEW",color,false,w).map_err(err)?;
             let fixture=Context{user:"dev",directory:"C:/Shellium",branch:Some("main")};
             let plain=themes::preview(&draft,fixture,false,false)?;
@@ -287,8 +287,8 @@ fn monitor_panel(color:bool)->Result<(),String>{
                 row(&mut out,6,&format!("  {:.2} / {:.2} GiB",t.saturating_sub(a) as f64/1073741824.,t as f64/1073741824.),color,false,w).map_err(err)?;
             }
             row(&mut out,8,&format!("  Battery: {}",snapshot.battery_percent.map_or("no data".into(),|p|format!("{p}%"))),color,false,w).map_err(err)?;
-            row(&mut out,9,&format!("  Питание: {}",match snapshot.ac_connected{Some(true)=>"AC power",Some(false)=>"battery",None=>"no data"}),color,false,w).map_err(err)?;
-            row(&mut out,11,&format!("  {} / {} / потоки: {:?}",snapshot.platform,snapshot.architecture,snapshot.available_threads),color,false,w).map_err(err)?;
+            row(&mut out,9,&format!("  Power: {}",match snapshot.ac_connected{Some(true)=>"AC power",Some(false)=>"battery",None=>"no data"}),color,false,w).map_err(err)?;
+            row(&mut out,11,&format!("  {} / {} / threads: {:?}",snapshot.platform,snapshot.architecture,snapshot.available_threads),color,false,w).map_err(err)?;
             row(&mut out,13,if paused{"  Updates paused"}else{"  Refreshes about once per second; data is local"},color,false,w).map_err(err)?;
             out.flush().map_err(err)?;
         }
