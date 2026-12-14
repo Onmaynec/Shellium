@@ -39,11 +39,11 @@ for relative in tracked:
     except UnicodeDecodeError:
         errors.append(f"{relative}: tracked text file is not UTF-8")
         continue
-    if re.search(r"[\\u0400-\\u04FF]", content):
+    if re.search(r"[\u0400-\u04FF]", content):
         errors.append(f"{relative}: contains non-English Cyrillic text")
 
-# Validate local links in all maintained Markdown pages while the remaining
-# documentation is migrated in follow-up commits.
+# Validate repository-local links across maintained Markdown pages.
+
 paths = [root / "README.md", root / "CHANGELOG.md", *sorted((root / "docs").glob("*.md")),
          root / "CONTRIBUTING.md", root / ".github/pull_request_template.md",
          root / "distribution/README.md"]
