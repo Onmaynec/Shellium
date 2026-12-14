@@ -1,11 +1,11 @@
-# Подготовка пакетов для пакетных менеджеров
+# Package Manager Manifest Preparation
 
 ## Scoop
 
-После появления публичного релиза сформируйте манифест с фактической версией, URL и SHA-256. Путь к бинарнику внутри распакованного архива — target/release/shellium.exe. Не добавляйте скрипты post_install, изменяющие профиль. Пользователи могут явно запустить Setup.ps1 из каталога пакета.
+After a public release is available, generate a manifest using the actual version, URL, and SHA-256. The binary path inside the extracted archive is `target/release/shellium.exe`. Do not add post_install scripts that modify a shell profile. Users may explicitly run `Setup.ps1` from the package directory.
 
 ## WinGet
 
-После появления публичного релиза и согласования издателя/идентификатора пакета подготовьте манифест переносимого ZIP с Architecture x64, NestedInstallerType portable и NestedInstallerFiles RelativeFilePath target/release/shellium.exe. Проверьте через winget validate и официальный процесс подачи. Не заявляйте доступность пакета до его принятия. Интеграция оболочек отделена от переносимого бинарника.
+After a public release is available and the publisher/package identifier have been approved, prepare a portable ZIP manifest with Architecture x64, NestedInstallerType portable, and NestedInstallerFiles RelativeFilePath `target/release/shellium.exe`. Validate it with `winget validate` and follow the official submission process. Do not claim package availability before acceptance. Shell integrations are separate from the portable binary.
 
-Манифесты с фиктивными контрольными суммами не распространяются как устанавливаемые пакеты.
+Manifests with placeholder checksums must not be distributed as installable packages.
