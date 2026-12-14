@@ -1,19 +1,21 @@
-# Восстановление истории выпусков
+# Release History Restoration
 
-Реестр .github/release-history.json содержит 20 версий от v0.1.0-alpha.1 до v1.0.0-rc.3 с точными исходными коммитами и описаниями на русском. Скрипт проверяет версию Cargo.toml и принадлежность коммита истории main, не перемещает существующие теги и пропускает уже опубликованные релизы. Старые версии публикуются как предварительные выпуски с архивом исходников. При наличии подтверждённого CI для 0.9.0, RC.2 и RC.3 скрипт пытается приложить исходный portable ZIP и контрольную сумму, проверенную по фактическому архиву. Другие бинарники не подменяются современными сборками.
+The `.github/release-history.json` registry contains 20 versions from v0.1.0-alpha.1 through v1.0.0-rc.3, with exact source commits and descriptions in Russian. The script validates the Cargo.toml version and that historical commits belong to main, does not move existing tags, and skips already published releases. Older versions are published as pre-releases with source archives. When verified CI artifacts are available for 0.9.0, RC.2, and RC.3, the script attempts to attach the original portable ZIP and checksum verified against the actual archive. Other binaries are not replaced with modern builds.
 
-Автоматический запуск в GitHub Actions 49056390302 получил HTTP 403 Resource not accessible by integration при создании первого релиза. Сверка реестра прошла, но публикация не состоялась. Автоматическое срабатывание по push отключено, чтобы не повторять заведомо заблокированную публикацию. Ручной запуск workflow остаётся доступен. Требуется доступ владельца или уполномоченного сопровождающего к созданию релизов. Не добавляйте токены в исходный код.
+The automated GitHub Actions run 49056390302 received HTTP 403 Resource not accessible by integration when creating the first release. Registry validation succeeded, but publication did not. Automatic push triggering is disabled to avoid repeating a known blocked publication. Manual workflow dispatch remains available. The repository owner or an authorized maintainer must have release-creation access. Do not add tokens to source code.
 
-## Запуск владельцем
+## Owner Run
 
-Необходимы Git, GitHub CLI (gh) и Python 3.11+. Из локального репозитория Shellium в PowerShell:
+Git, GitHub CLI (gh), and Python 3.11+ are required. From the local Shellium repository in PowerShell:
 
-    git pull --ff-only
-    gh auth login
-    gh auth status
-    $env:GH_REPO = 'Onmaynec/Shellium'
-    py -3 .github/scripts/publish-release-history.py
+```powershell
+git pull --ff-only
+gh auth login
+gh auth status
+$env:GH_REPO = 'Onmaynec/Shellium'
+py -3 .github/scripts/publish-release-history.py
+```
 
-Используйте только свой авторизованный аккаунт с правом публикации релизов. Если gh уже авторизован в нужном аккаунте, повторный вход не нужен. При ошибке прав доступа прекратите запуск и проверьте настройки доступа репозитория. Повторный запуск после исправления доступа продолжает с отсутствующих релизов.
+Use only your own authorized account with release-publishing permission. If gh is already authenticated to the intended account, logging in again is unnecessary. If access is denied, stop and check repository access settings. After permissions are fixed, rerunning continues with missing releases.
 
-После выполнения откройте https://github.com/Onmaynec/Shellium/releases и убедитесь, что все теги и описания присутствуют. Стабильная v1.0.0 не включена: её ещё не выпустили.
+After completion, open https://github.com/Onmaynec/Shellium/releases and verify that all tags and descriptions are present. Stable v1.0.0 is not included: it has not been released.

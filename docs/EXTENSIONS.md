@@ -1,30 +1,32 @@
-# SDK расширений — API v1
+# Extension SDK — API v1
 
-Shellium 0.7.0 вводит декларативные однофайловые пакеты UTF-8 TOML. Начните с examples/extensions/dev-workbench.toml. Компилятор или бинарный SDK не нужны. JSON Schema описывает разобранный манифест; окончательное решение принимает валидатор Shellium (ограничения байтов UTF-8, безопасный текст, зарезервированные идентификаторы, соответствие разрешений, префиксы идентификаторов тем).
+Shellium 0.7.0 introduces declarative single-file UTF-8 TOML packages. Start with `examples/extensions/dev-workbench.toml`. No compiler or binary SDK is required. JSON Schema describes the parsed manifest; the Shellium validator makes the final decision (UTF-8 byte limits, safe text, reserved identifiers, permission matching, and theme ID prefixes).
 
-## Жизненный цикл
+## Lifecycle
 
-Из каталога репозитория при доступном бинарнике shellium:
+From the repository directory, with the Shellium binary available:
 
-    shellium plugin validate examples/extensions/dev-workbench.toml
-    shellium plugin install examples/extensions/dev-workbench.toml
-    shellium plugin show dev-workbench
-    shellium plugin enable dev-workbench --approve
-    shellium palette cargo
-    shellium plugin import-theme dev-workbench dev-workbench-night
-    shellium theme apply dev-workbench-night
-    shellium plugin apply-presentation dev-workbench
-    shellium plugin disable dev-workbench
-    shellium plugin remove dev-workbench
+```sh
+shellium plugin validate examples/extensions/dev-workbench.toml
+shellium plugin install examples/extensions/dev-workbench.toml
+shellium plugin show dev-workbench
+shellium plugin enable dev-workbench --approve
+shellium palette cargo
+shellium plugin import-theme dev-workbench dev-workbench-night
+shellium theme apply dev-workbench-night
+shellium plugin apply-presentation dev-workbench
+shellium plugin disable dev-workbench
+shellium plugin remove dev-workbench
+```
 
-Все команды учитывают --config PATH. Install копирует проверенный манифест в extensions/packages/ID.toml, выключенный по умолчанию. Enable выполняется явно с --approve; сначала изучите весь манифест. Одобрение — точная копия сохранённого текстового манифеста в extensions/approved/ID.toml. Изменённый или недействительный манифест исключается из поиска. Disable удаляет одобрение; remove удаляет только пакет и одобрение. Для замены установленного пакета отключите/удалите его, установите новую версию и снова изучите. Автоматического обновления на месте нет. Одобрения не являются подписями и не защищают от другого процесса с правом записи ваших файлов.
+All commands honor `--config PATH`. Install copies the validated manifest to `extensions/packages/ID.toml`, disabled by default. Enable is explicit and requires `--approve`; review the entire manifest first. Approval is an exact copy of the saved text manifest at `extensions/approved/ID.toml`. A changed or invalid manifest is excluded from discovery. Disable removes approval; remove deletes only the package and approval. To replace an installed package, disable/remove it, install the new version, and review it again. There is no in-place automatic update. Approvals are not signatures and do not protect against another process with write access to your files.
 
-## Компоненты и разрешения
+## Components and Permissions
 
-- palette: до 32 записей с названием, командой и необязательными ключевыми словами. Записи — недоверенный справочный текст с указанием источника. Без автоматического исполнения, маршрутизации, алиасов, скриптов или регистрации обработчиков. Изучите команды до использования.
-- themes: до восьми проверенных встроенных в манифест тем ThemeSpec v1. Имена должны начинаться с ID расширения и дефиса. Явный импорт копирует тему в обычный каталог без перезаписи; явная активация выполняется отдельно.
-- presentation: один пресет modern/minimal/mono и animation true/false. Явное применение меняет только эти две настройки. Маршрутизация и клавиатурные предпочтения сохраняются. Перезапустите оболочку.
+- **palette:** up to 32 entries with a title, command, and optional keywords. Entries are untrusted reference text with source attribution. No automatic execution, routing, aliases, scripts, or handler registration. Review commands before use.
+- **themes:** up to eight ThemeSpec v1 themes embedded in the validated manifest. Names must start with the extension ID and a hyphen. Explicit import copies a theme to the regular directory without overwriting; activation is a separate explicit action.
+- **presentation:** one modern/minimal/mono preset and animation true/false. Explicit application changes only these two settings. Routing and keyboard preferences are preserved. Restart the shell.
 
-Разрешения должны точно соответствовать компонентам, без дубликатов. schema_version и api_version равны 1. Версии имеют числовой формат major.minor.patch. Имена и текст не могут содержать управляющие или bidi-символы. Каждый манифест не более 64 КиБ, максимум 64 установленных пакета. Некорректные записи не активируются. Управляемые пути отклоняют символьные ссылки и reparse points; это не защищает от всех состояний гонки и предполагает доверенный каталог пользователя. Импортированные темы и применённые настройки сохраняются после отключения/удаления пакета. В Studio есть меню расширений; F2 и поиск CLI включают одобренные компоненты. Get-ShelliumExtensions перечисляет установленные пакеты в PowerShell.
+Permissions must match components exactly, with no duplicates. schema_version and api_version are 1. Versions use numeric major.minor.patch format. Names and text cannot contain control or bidi characters. Each manifest is limited to 64 KiB; at most 64 packages may be installed. Invalid entries are not activated. Managed paths reject symlinks and reparse points; this does not protect against every race condition and assumes a trusted user directory. Imported themes and applied settings remain after a package is disabled/removed. Studio has an extensions menu; F2 and CLI search include approved components. `Get-ShelliumExtensions` lists installed packages in PowerShell.
 
-В API v1 нет сетевого доступа, маркетплейса, нативных библиотек, исполняемых плагинов, пользовательских поставщиков данных или новых типов динамических сегментов приглашения. В темах пакета можно комбинировать существующие встроенные сегменты. Пресеты анимации используют существующий движок, а не произвольные скрипты. Будущий исполняемый API требует отдельного проектирования безопасности. Автоматического выполнения команд нет.
+API v1 has no network access, marketplace, native libraries, executable plugins, custom data providers, or new dynamic prompt segment types. Package themes can combine existing built-in segments. Animation presets use the existing engine rather than arbitrary scripts. A future executable API requires separate security design. Commands are never executed automatically.

@@ -15,7 +15,7 @@ fn routing_is_conservative(){
 }
 #[test]
 fn searchable_palette(){
-    assert!(!palette::search("СЕТЬ").is_empty());
+    assert!(!palette::search("NETWORK").is_empty());
     assert!(palette::search("systeminfo").iter().any(|x|x.command=="Show-ShelliumSystemInfo"));
     assert!(palette::search("not-a-command-123").is_empty());
     assert_eq!(palette::search("").len(),palette::ENTRIES.len());

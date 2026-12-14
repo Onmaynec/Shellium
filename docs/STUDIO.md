@@ -1,19 +1,19 @@
-# Интерактивная Studio тем (0.6)
+# Interactive Theme Studio (0.6)
 
-Руководство описывает классический интерфейс. Запустите shellium studio --classic, или shellium --config PATH studio --classic для отдельной конфигурации (в исходной 0.6 использовалось shellium studio). --color never включает монохромный режим, --color always — ANSI. Auto по умолчанию учитывает возможности хоста. Номерные меню и Enter не меняют режим терминала и не требуют полноэкранной отрисовки. EOF завершает работу без сохранения неподтверждённого черновика. Команды из ввода не исполняются.
+This guide describes the classic interface. Run `shellium studio --classic`, or `shellium --config PATH studio --classic` for a separate configuration (the original 0.6 used `shellium studio`). `--color never` enables monochrome mode; `--color always` enables ANSI. Auto is the default and considers host capabilities. Numbered menus and Enter do not change terminal mode and do not require full-screen rendering. EOF exits without saving an unconfirmed draft. Input commands are not executed.
 
-1. Редактор приглашения: выберите встроенную или импортированную тему. Редактируйте имя, три цвета (ANSI, #RRGGBB или десятичные RGB-каналы), компоновку, порядок сегментов, разделитель и маркеры. Каждая принятая правка обновляет демонстрационный предпросмотр. Сохранение под новым именем; встроенные и существующие темы не перезаписываются. Активация отдельно.
-2. Оформление терминала: выберите пресет или введите file для загрузки TOML. Редактируйте основной цвет, фон, курсор, ANSI-палитру, шрифт/размер, прозрачность, acrylic, форму курсора, отступы, цвет вкладки и путь изображения. Предпросмотр показывает только цвет; шрифт, acrylic и фон отрисовывает Windows Terminal, а не симуляция. Сохраните TOML, экспортируйте JSON или явно установите отдельный собственный фрагмент. Профиль по умолчанию не меняется.
-3. Запуск: пресет или файл; редактирование приветствия, цвета, логотипа, ASCII и полей. Предпросмотр использует локальные данные системы. Сохранение нового TOML или включение при отсутствии файла.
-4. Профили: список, создание и активация профилей или тем. Активация после подтверждения меняет active.toml; работающие адаптеры требуется включить повторно.
-5. Продуктивность: список/добавление/удаление закладок, избранного, алиасов. Избранное остаётся данными и не исполняется.
-6. Перенос тем: импорт проверенного TOML или экспорт в новый файл.
-7. Диагностика: конфигурация/выбор и системный снимок без записи и запуска внешних инструментов.
-8. Быстрая настройка: тема приглашения и необязательное приветствие, предпросмотр и подтверждение. Не устанавливает адаптеры или профили Terminal. Не транзакционная: ошибка записи приветствия может оставить тему выбранной. Существующее приветствие сохраняется.
-0. Выход.
+1. **Prompt editor:** choose a built-in or imported theme. Edit name, three colors (ANSI, #RRGGBB, or decimal RGB channels), layout, segment order, separator, and markers. Each accepted edit updates the demo preview. Save under a new name; built-in and existing themes are not overwritten. Activation is separate.
+2. **Terminal appearance:** choose a preset or enter `file` to load TOML. Edit foreground, background, cursor, ANSI palette, font/size, transparency, acrylic, cursor shape, padding, tab color, and image path. Preview shows color only; font, acrylic, and background are rendered by Windows Terminal, not simulated. Save TOML, export JSON, or explicitly install a separate custom fragment. The default profile is unchanged.
+3. **Startup:** choose a preset or file; edit greeting, color, logo, ASCII, and fields. Preview uses local system data. Save a new TOML or enable if no file exists.
+4. **Profiles:** list, create, and activate profiles or themes. Activation after confirmation changes active.toml; running adapters must be enabled again.
+5. **Productivity:** list/add/remove bookmarks, favorites, and aliases. Favorites remain data and are not executed.
+6. **Theme transfer:** import validated TOML or export to a new file.
+7. **Diagnostics:** configuration/selection and a system snapshot, without writes or launching external tools.
+8. **Quick setup:** prompt theme and optional greeting, preview, and confirmation. Does not install adapters or Terminal profiles. It is not transactional: a greeting-write error may leave the theme selected. Existing greetings are preserved.
+0. **Exit.**
 
-Запись явная и требует ввода yes. Некорректные поля оставляют последний проверенный черновик; ошибки файлов/ввода-вывода возвращают в главное меню. Пути и корни конфигурации выбирает пользователь; используйте доверенные локальные каталоги. Автоматического отката ранее подтверждённых действий нет. В исходной 0.6 отсутствовали мышь, стрелки, графическое цветовое колесо и полноэкранный TUI. Новых зависимостей тогда не было. Тесты сценариев ввода/вывода покрывают проверку черновика, отмену, защиту от перезаписи, активацию, каталог и экспорт. Ручная приёмка Windows Terminal необходима.
+Writing is explicit and requires entering `yes`. Invalid fields retain the last validated draft; file/I/O errors return to the main menu. The user selects paths and configuration roots; use trusted local directories. There is no automatic rollback of previously confirmed actions. The original 0.6 lacked mouse, arrow-key navigation, a graphical color wheel, and full-screen TUI. It added no dependencies. Input/output scenario tests cover draft validation, cancellation, overwrite protection, activation, catalogs, and export. Manual Windows Terminal acceptance is required.
 
-С 0.6.1 меню русское, пресеты и палитры выбираются номерами, подтверждение принимает да или yes. См. [удобство использования](EXPERIENCE.md).
+Since 0.6.1, the menu was localized for Russian users; presets and palettes were selected by number, and confirmation accepted the localized affirmative response or yes. See [User Experience](EXPERIENCE.md).
 
-С 0.6.4: [Studio 2.0](STUDIO2.md) предоставляет полноэкранную панель и RGB-редактор; --classic сохраняет данный интерфейс.
+Since 0.6.4, [Studio 2.0](STUDIO2.md) provides a full-screen panel and RGB editor; `--classic` retains this interface.

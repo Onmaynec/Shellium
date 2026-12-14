@@ -1,30 +1,30 @@
-# Shellium — дорожная карта
+# Shellium — Roadmap
 
-v0.9.0 прошла все проверки CI, включая исправления распространения v0.8.0. v1.0.0-rc.4 находится на этапе приёмки; стабильная v1.0.0 ещё не выпущена. Последующие версии запланированы. Выпуск возможен только после прохождения критериев приёмки; номера версий могут измениться.
+v0.9.0 passed all CI checks, including the distribution fixes from v0.8.0. v1.0.0-rc.4 is in acceptance; stable v1.0.0 has not been released. Later versions are planned. Releases are possible only after acceptance criteria pass; version numbers may change.
 
-| Версия | Этап | Критерий приёмки |
+| Version | Milestone | Acceptance Criteria |
 |---|---|---|
-| v0.1.0-alpha.1 | Фундамент | Rust CLI, схема v1, предпросмотр тем, диагностика без записи, тесты и CI |
-| v0.1.0-alpha.2 | Сессия PowerShell | Явное включение приглашения, резервный режим и восстановление, проверки PS 5.1/7 |
-| v0.1.0-alpha.3 | Сессия CMD | Нативный PROMPT, определение возможностей, ASCII, smoke-тесты CMD |
-| v0.1.0-alpha.4 | Безопасная установка | Явная установка/удаление для пользователя, резервные копии, обработка конфликтов, идемпотентность |
-| v0.2.0 | Движок тем | Пользовательские темы, сегменты, палитры, профили, валидация и каталоги |
-| v0.3.0 | Оформление терминала | Пользовательские фрагменты Windows Terminal, шрифты, цвета, фон и откат |
-| v0.4.0 | Контекст разработчика | Git, языки и среды выполнения, кэширование, измеренная задержка |
-| v0.5.0 | Умная оболочка | Дополнительные адаптеры PSReadLine/Clink, история и автодополнение без сбора секретов |
-| v0.6.0 | Studio тем | TUI-редактор, живой предпросмотр, импорт и экспорт |
-| v0.7.0 | Модель расширений | Явное доверие, разрешения и совместимость; без неограниченного выполнения по умолчанию |
-| v0.8.0 | Распространение | Portable ZIP, контрольные суммы, документированные обновление и восстановление |
-| v0.9.0 | Кандидат на выпуск | Матрица совместимости Windows, производительность, безопасность и доступность |
-| v1.0.0 | Стабильный выпуск | Стабильные документированные интерфейсы, проверенный откат и обновление, устранение критических проблем |
+| v0.1.0-alpha.1 | Foundation | Rust CLI, v1 schema, theme preview, read-only diagnostics, tests and CI |
+| v0.1.0-alpha.2 | PowerShell Session | Explicit prompt enablement, fallback and restoration, PS 5.1/7 checks |
+| v0.1.0-alpha.3 | CMD Session | Native PROMPT, capability detection, ASCII, CMD smoke tests |
+| v0.1.0-alpha.4 | Safe Installation | Explicit per-user install/uninstall, backups, conflict handling, idempotency |
+| v0.2.0 | Theme Engine | User themes, segments, palettes, profiles, validation and catalogs |
+| v0.3.0 | Terminal Appearance | User Windows Terminal fragments, fonts, colors, background and rollback |
+| v0.4.0 | Developer Context | Git, languages and runtimes, caching, measured latency |
+| v0.5.0 | Smart Shell | Optional PSReadLine/Clink adapters, history and completion without collecting secrets |
+| v0.6.0 | Theme Studio | TUI editor, live preview, import and export |
+| v0.7.0 | Extension Model | Explicit trust, permissions and compatibility; no unrestricted execution by default |
+| v0.8.0 | Distribution | Portable ZIP, checksums, documented upgrade and recovery |
+| v0.9.0 | Release Candidate | Windows compatibility matrix, performance, security and accessibility |
+| v1.0.0 | Stable Release | Stable documented interfaces, verified rollback and upgrade, critical issues resolved |
 
-## Чек-лист первого этапа
+## First Milestone Checklist
 
-- [x] Каркас Rust-проекта, справка CLI и версия.
-- [x] Типизированная конфигурация и валидация; без выполнения её значений.
-- [x] Встроенный обычный и ANSI-предпросмотр с безопасным текстом.
-- [x] Диагностика без записи с JSON-выводом.
-- [x] Тесты и Windows CI.
-- [x] Документирование ограничений и локальной сборки.
+- [x] Rust project scaffold, CLI help and version.
+- [x] Typed configuration and validation; values are not executed.
+- [x] Built-in plain and ANSI preview with safe text.
+- [x] Read-only diagnostics with JSON output.
+- [x] Tests and Windows CI.
+- [x] Documentation of limitations and local build.
 
-В alpha.1 не было постоянных изменений профиля, реестра, установки Clink или стабильного выпуска.
+Alpha.1 did not include persistent profile changes, registry changes, Clink installation, or a stable release.
