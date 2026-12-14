@@ -14,6 +14,6 @@ This guide describes the classic interface. Run `shellium studio --classic`, or 
 
 Writing is explicit and requires entering `yes`. Invalid fields retain the last validated draft; file/I/O errors return to the main menu. The user selects paths and configuration roots; use trusted local directories. There is no automatic rollback of previously confirmed actions. The original 0.6 lacked mouse, arrow-key navigation, a graphical color wheel, and full-screen TUI. It added no dependencies. Input/output scenario tests cover draft validation, cancellation, overwrite protection, activation, catalogs, and export. Manual Windows Terminal acceptance is required.
 
-Since 0.6.1, the menu is in Russian, presets and palettes are selected by number, and confirmation accepts да or yes. See [User Experience](EXPERIENCE.md).
+Since 0.6.1, the menu was localized for Russian users; presets and palettes were selected by number, and confirmation accepted the localized affirmative response or yes. See [User Experience](EXPERIENCE.md).
 
 Since 0.6.4, [Studio 2.0](STUDIO2.md) provides a full-screen panel and RGB editor; `--classic` retains this interface.
