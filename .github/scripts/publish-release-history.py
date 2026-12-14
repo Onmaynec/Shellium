@@ -50,12 +50,12 @@ for e in entries:
     runs = [r for r in runs if r.get("path", "").split("@")[0] == ".github/workflows/ci.yml"]
     successful = next((r for r in runs if r.get("conclusion") == "success"), None)
     if successful:
-        ci = f"CI для данного коммита: [успешно]({successful['html_url']}). Ручная приёмка отдельно."
+        ci = f"CI for this commit: [success]({successful['html_url']}). Manual acceptance is separate."
     elif runs:
         r = runs[0]
-        ci = f"CI для данного коммита: [{r.get('conclusion') or r['status']}]({r['html_url']}). Не считать проверенным бинарным выпуском."
+        ci = f"CI for this commit: [{r.get('conclusion') or r['status']}]({r['html_url']}). Do not treat this as a verified binary release."
     else:
-        ci = "Успешная проверка CI этого коммита не подтверждена."
+        ci = "A successful CI check for this commit is not confirmed."
     with tempfile.TemporaryDirectory() as td:
         folder = Path(td)
         assets = []
@@ -70,10 +70,10 @@ for e in entries:
                         actual = hashlib.file_digest(stream, "sha256").hexdigest()
                     if actual.lower() == fields[0].lower():
                         assets = [str(archive), str(digest)]
-        body = f"{e['notes']}\n\n---\n\nАрхивный предварительный выпуск, восстановленный по исходному коммиту [{sha[:7]}](https://github.com/{repo}/commit/{sha}). Дата публикации не является датой исходной разработки.\n\n{ci}\n\n"
-        body += "В приложениях — проверенный portable ZIP Windows x64 и SHA-256 из CI этого коммита.\n" if assets else "Доступен архив исходного кода соответствующего тега; готовый проверенный бинарник не приложен.\n"
+        body = f"{e['notes']}\n\n---\n\nArchived pre-release restored from source commit [{sha[:7]}](https://github.com/{repo}/commit/{sha}). Publication date is not the original development date.\n\n{ci}\n\n"
+        body += "Attached: verified Windows x64 portable ZIP and SHA-256 from this commit's CI.\n" if assets else "The source archive for the corresponding tag is available; no verified binary is attached.\n"
         if tag in {"v0.8.0", "v1.0.0-rc.1"}:
-            body += "\n**Известный дефект:** эта версия не прошла полный CI. Для использования выберите более новый проверенный кандидат.\n"
+            body += "\n**Known issue:** this version did not pass full CI. Choose a newer verified candidate for use.\n"
         note = folder / "notes.md"
         note.write_text(body, encoding="utf-8")
         args = ["gh", "release", "create", tag, *assets, "--repo", repo, "--title", f"Shellium {tag} — {e['title']}", "--notes-file", str(note), "--prerelease", "--latest=false"]
