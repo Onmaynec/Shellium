@@ -594,13 +594,13 @@ function Show-ShelliumSystemInfo {
     $animate=(-not $NoAnimation -and -not $AsObject -and $script:ProgressEnabled -and $script:PresentationStyle -ne 'mono' -and -not [Console]::IsOutputRedirected)
     if (-not $animate) { $ProgressPreference='SilentlyContinue' }
     try {
-        Write-Progress -Id 451 -Activity 'Shellium | Системная информация' -Status 'Операционная система' -PercentComplete 10
+        Write-Progress -Id 451 -Activity 'Shellium | System Information' -Status 'Operating System' -PercentComplete 10
         $os=Get-CimInstance -ClassName Win32_OperatingSystem -OperationTimeoutSec 8 -ErrorAction Stop
-        Write-Progress -Id 451 -Activity 'Shellium | Системная информация' -Status 'Оборудование' -PercentComplete 40
+        Write-Progress -Id 451 -Activity 'Shellium | System Information' -Status 'Hardware' -PercentComplete 40
         $cs=Get-CimInstance -ClassName Win32_ComputerSystem -OperationTimeoutSec 8 -ErrorAction Stop
         $cpu=Get-CimInstance -ClassName Win32_Processor -OperationTimeoutSec 8 -ErrorAction Stop | Select-Object -First 1
         $bios=Get-CimInstance -ClassName Win32_BIOS -OperationTimeoutSec 8 -ErrorAction Stop | Select-Object -First 1
-        Write-Progress -Id 451 -Activity 'Shellium | Системная информация' -Status 'Обновления Windows' -PercentComplete 75
+        Write-Progress -Id 451 -Activity 'Shellium | System Information' -Status 'Windows Updates' -PercentComplete 75
         $fixes=@()
         $updatesKnown=$true
         try { $fixes=@(Get-CimInstance -ClassName Win32_QuickFixEngineering -OperationTimeoutSec 8 -ErrorAction Stop | Select-Object -ExpandProperty HotFixID | Sort-Object -Unique) } catch { $updatesKnown=$false }
@@ -611,32 +611,32 @@ function Show-ShelliumSystemInfo {
         $data=[pscustomobject]@{ OS=$os.Caption; Version=$os.Version; Build=$os.BuildNumber; Installed=$os.InstallDate; Boot=$os.LastBootUpTime; Uptime=$up; TimeZone=(Get-TimeZone).DisplayName; Manufacturer=$cs.Manufacturer; Model=$cs.Model; CPU=$cpu.Name; ClockMHz=$cpu.MaxClockSpeed; BIOS=$bios.SMBIOSBIOSVersion; BIOSDate=$bios.ReleaseDate; TotalMiB=[Math]::Round($total/1024); FreeMiB=[Math]::Round($free/1024); UsedPercent=$percent; HotFixes=$fixes; UpdatesKnown=$updatesKnown }
     } finally { Write-Progress -Id 451 -Activity 'Shellium' -Completed; $ProgressPreference=$oldProgress }
     if ($AsObject) { return $data }
-    Write-ShelliumTitle "СИСТЕМНАЯ ИНФОРМАЦИЯ"
+    Write-ShelliumTitle "SYSTEM INFORMATION"
     Write-ShelliumSection 'ОПЕРАЦИОННАЯ СИСТЕМА'
-    Write-ShelliumLabel 'ОС' $data.OS
-    Write-ShelliumLabel 'Версия' "$($data.Version) / $($data.Build)"
-    Write-ShelliumLabel 'Установлена' $data.Installed
-    Write-ShelliumLabel 'Загрузка' $data.Boot
-    Write-ShelliumLabel 'Аптайм' ('{0}д {1}ч {2}м' -f $up.Days,$up.Hours,$up.Minutes)
-    Write-ShelliumLabel 'Часовой пояс' $data.TimeZone
-    Write-ShelliumSection 'ОБОРУДОВАНИЕ'
-    Write-ShelliumLabel 'Производитель' $data.Manufacturer
-    Write-ShelliumLabel 'Модель' $data.Model
-    Write-ShelliumLabel 'Процессор' "$($data.CPU) / $($data.ClockMHz) MHz"
+    Write-ShelliumLabel 'OS' $data.OS
+    Write-ShelliumLabel 'Version' "$($data.Version) / $($data.Build)"
+    Write-ShelliumLabel 'Installed' $data.Installed
+    Write-ShelliumLabel 'Boot Time' $data.Boot
+    Write-ShelliumLabel 'Uptime' ('{0}д {1}ч {2}м' -f $up.Days,$up.Hours,$up.Minutes)
+    Write-ShelliumLabel 'Time Zone' $data.TimeZone
+    Write-ShelliumSection 'HARDWARE'
+    Write-ShelliumLabel 'Manufacturer' $data.Manufacturer
+    Write-ShelliumLabel 'Model' $data.Model
+    Write-ShelliumLabel 'Processor' "$($data.CPU) / $($data.ClockMHz) MHz"
     Write-ShelliumLabel 'BIOS' "$($data.BIOS) / $($data.BIOSDate)"
-    Write-ShelliumLabel 'Память' "$($data.TotalMiB) MiB, свободно $($data.FreeMiB) MiB"
+    Write-ShelliumLabel 'Memory' "$($data.TotalMiB) MiB, free $($data.FreeMiB) MiB"
     Write-ShelliumGauge RAM $percent
-    Write-ShelliumSection 'ОБНОВЛЕНИЯ WINDOWS'
+    Write-ShelliumSection 'WINDOWS UPDATES'
     if ($updatesKnown) { Write-ShelliumPaint ('  ' + (ConvertTo-ShelliumSafeText ($fixes -join ' | ') $false)) Yellow }
-    else { Write-ShelliumPaint '  Данные недоступны.' DarkGray }
-    Write-ShelliumPaint '  Полный оригинальный отчёт: systeminfo.exe' DarkGray
+    else { Write-ShelliumPaint '  Data unavailable.' DarkGray }
+    Write-ShelliumPaint '  Full original report: systeminfo.exe' DarkGray
     Write-Host ""
 }
 function Show-ShelliumDirectory {
     [CmdletBinding()]
     param([string]$Path='.',[switch]$Force)
     $items=@(Get-ChildItem -LiteralPath $Path -Force:$Force -ErrorAction Stop)
-    Write-ShelliumTitle ('ФАЙЛЫ / ' + (ConvertTo-ShelliumSafeText $Path $false))
+    Write-ShelliumTitle ('FILES / ' + (ConvertTo-ShelliumSafeText $Path $false))
     foreach ($item in $items) {
         $type=if ($item.PSIsContainer) {'DIR '} else {'FILE'}
         $color=if ($item.PSIsContainer) {'Cyan'} else {'White'}
@@ -644,7 +644,7 @@ function Show-ShelliumDirectory {
         $size=if ($item.PSIsContainer) {'-'} else { '{0:N0} B' -f $item.Length }
         Write-ShelliumPaint ('  {0}  {1,14}  {2}' -f $type,$size,$name) $color
     }
-    Write-ShelliumPaint ('  Всего: {0}' -f $items.Count) DarkGray
+    Write-ShelliumPaint ('  Total: {0}' -f $items.Count) DarkGray
 }
 function Invoke-ShelliumCmd {
     [CmdletBinding()]
@@ -710,20 +710,20 @@ function Show-ShelliumNetwork {
     param([switch]$AsObject)
     $id=452
     try {
-        if (-not $AsObject) { Write-ShelliumProgress $id 'Shellium | Сеть' 'Чтение адаптеров' 30 }
+        if (-not $AsObject) { Write-ShelliumProgress $id 'Shellium | Network' 'Reading adapters' 30 }
         $items=@(Get-CimInstance Win32_NetworkAdapterConfiguration -Filter 'IPEnabled = TRUE' -OperationTimeoutSec 8 -ErrorAction Stop | ForEach-Object {
             [pscustomobject]@{ Name=$_.Description; Index=$_.InterfaceIndex; Addresses=@($_.IPAddress); Gateway=@($_.DefaultIPGateway); DHCP=$_.DHCPEnabled }
         })
-    } finally { if (-not $AsObject) { Write-ShelliumProgress $id 'Shellium | Сеть' '' 100 -Completed } }
+    } finally { if (-not $AsObject) { Write-ShelliumProgress $id 'Shellium | Network' '' 100 -Completed } }
     if ($AsObject) { return $items }
-    Write-ShelliumTitle 'СЕТЕВЫЕ ПОДКЛЮЧЕНИЯ'
+    Write-ShelliumTitle 'NETWORK CONNECTIONS'
     foreach ($item in $items) {
         Write-ShelliumSection (ConvertTo-ShelliumSafeText $item.Name $false)
         Write-ShelliumLabel 'IP' ($item.Addresses -join ', ')
-        Write-ShelliumLabel 'Шлюз' ($item.Gateway -join ', ')
-        Write-ShelliumLabel 'DHCP' $(if ($item.DHCP) {'Да'} else {'Нет'})
+        Write-ShelliumLabel 'Gateway' ($item.Gateway -join ', ')
+        Write-ShelliumLabel 'DHCP' $(if ($item.DHCP) {'Yes'} else {'No'})
     }
-    Write-ShelliumPaint ('  Активных конфигураций: '+$items.Count) DarkGray
+    Write-ShelliumPaint ('  Active configurations: '+$items.Count) DarkGray
 }
 function Show-ShelliumProcesses {
     [CmdletBinding()]
@@ -732,12 +732,12 @@ function Show-ShelliumProcesses {
         [pscustomobject]@{ Id=$_.Id; Name=$_.ProcessName; MemoryMiB=[Math]::Round($_.WorkingSet64/1MB,1); CpuSeconds=$_.CPU }
     })
     if ($AsObject) { return $items }
-    Write-ShelliumTitle "ПРОЦЕССЫ / TOP $Top ПО ПАМЯТИ"
-    Write-ShelliumPaint ('  {0,7}  {1,12}  {2}' -f 'PID','RAM MiB','Имя') DarkCyan
+    Write-ShelliumTitle "PROCESSES / TOP $Top ПО ПАМЯТИ"
+    Write-ShelliumPaint ('  {0,7}  {1,12}  {2}' -f 'PID','RAM MiB','Name') DarkCyan
     foreach ($item in $items) {
         Write-ShelliumPaint ('  {0,7}  {1,12:N1}  {2}' -f $item.Id,$item.MemoryMiB,(ConvertTo-ShelliumSafeText $item.Name $false)) $(if ($item.MemoryMiB -ge 512) {'Yellow'} else {'White'})
     }
-    Write-ShelliumPaint '  Полный список: tasklist.exe' DarkGray
+    Write-ShelliumPaint '  Full list: tasklist.exe' DarkGray
 }
 
 # Animate only while an actual operation is pending. Use the host progress
@@ -771,14 +771,14 @@ function Show-ShelliumTree {
     }
     $items=@(Read-Tree $root.FullName 0)
     if ($AsObject) { return $items }
-    Write-ShelliumTitle ('ДЕРЕВО / '+(ConvertTo-ShelliumSafeText $root.Name $false))
+    Write-ShelliumTitle ('TREE / '+(ConvertTo-ShelliumSafeText $root.Name $false))
     foreach ($item in $items) {
         $kind=if ($item.Link) {'LINK'} elseif ($item.Directory) {'DIR '} else {'FILE'}
         $color=if ($item.Link) {'Yellow'} elseif ($item.Directory) {'Cyan'} else {'White'}
         Write-ShelliumPaint ('  '+('  '*$item.Depth)+$kind+'  '+(ConvertTo-ShelliumSafeText $item.Name $false)) $color
     }
-    Write-ShelliumPaint ('  Показано: '+$items.Count) DarkGray
-    if ($state.Truncated) { Write-ShelliumPaint '  Достигнут предел элементов.' Yellow }
+    Write-ShelliumPaint ('  Shown: '+$items.Count) DarkGray
+    if ($state.Truncated) { Write-ShelliumPaint '  Item limit reached.' Yellow }
 }
 function Invoke-ShelliumBuild {
     [CmdletBinding()]
@@ -841,8 +841,8 @@ function Show-ShelliumPing {
     }
     if ($AsObject) { return $samples }
     $success=@($samples | Where-Object Success)
-    Write-ShelliumGauge 'Потери' (100*($Count-$success.Count)/$Count)
-    if ($success.Count) { Write-ShelliumLabel 'Среднее, мс' ([Math]::Round(($success | Measure-Object Milliseconds -Average).Average,1)) }
+    Write-ShelliumGauge 'Loss' (100*($Count-$success.Count)/$Count)
+    if ($success.Count) { Write-ShelliumLabel 'Average, ms' ([Math]::Round(($success | Measure-Object Milliseconds -Average).Average,1)) }
 }
 function Show-ShelliumGitStatus {
     [CmdletBinding()]
@@ -859,13 +859,13 @@ function Show-ShelliumGitStatus {
         if ($null -ne $saved) { Set-Variable LASTEXITCODE -Scope Global -Value $savedValue }
         else { Remove-Variable LASTEXITCODE -Scope Global -ErrorAction SilentlyContinue }
     }
-    Write-ShelliumTitle 'GIT / СОСТОЯНИЕ'
+    Write-ShelliumTitle 'GIT / СOSТОЯНИЕ'
     foreach ($line in $lines) {
         $safe=ConvertTo-ShelliumSafeText $line $false
         $color=if ($line.StartsWith('##')) {'Cyan'} elseif ($line.StartsWith('??')) {'Yellow'} elseif ($line.StartsWith(' D') -or $line.StartsWith('D ')) {'Red'} else {'Green'}
         Write-ShelliumPaint "  $safe" $color
     }
-    Write-ShelliumPaint '  Оригинал: git status' DarkGray
+    Write-ShelliumPaint '  Original: git status' DarkGray
 }
 
 # Interactive routing never shadows native commands. Exact known input lines
@@ -883,12 +883,12 @@ function Show-ShelliumVolumes {
         [pscustomobject]@{ Drive=$_.DeviceID; Label=$_.VolumeName; FileSystem=$_.FileSystem; TotalGiB=[Math]::Round($total/1GB,2); FreeGiB=[Math]::Round($free/1GB,2); UsedPercent=$(if ($total -gt 0) {100*($total-$free)/$total} else {0}) }
     })
     if ($AsObject) { return $items }
-    Write-ShelliumTitle 'ЛОКАЛЬНЫЕ ДИСКИ'
+    Write-ShelliumTitle 'LOCAL DRIVES'
     foreach ($item in $items) {
         Write-ShelliumSection (ConvertTo-ShelliumSafeText ("$($item.Drive) $($item.Label)") $false)
-        Write-ShelliumLabel 'Файловая система' $item.FileSystem
-        Write-ShelliumLabel 'Свободно' "$($item.FreeGiB) / $($item.TotalGiB) GiB"
-        Write-ShelliumGauge 'Занято' $item.UsedPercent
+        Write-ShelliumLabel 'File System' $item.FileSystem
+        Write-ShelliumLabel 'Free' "$($item.FreeGiB) / $($item.TotalGiB) GiB"
+        Write-ShelliumGauge 'Used' $item.UsedPercent
     }
 }
 function Get-ShelliumKeyPreferences {
@@ -934,15 +934,15 @@ function Show-ShelliumError {
     [CmdletBinding()]
     param([System.Management.Automation.ErrorRecord]$Record)
     if (-not $Record) {
-        if ($global:Error.Count -eq 0) { Write-ShelliumPaint '  Нет сохранённых ошибок.' DarkGray; return }
+        if ($global:Error.Count -eq 0) { Write-ShelliumPaint '  No сохранённых ошибок.' DarkGray; return }
         $Record=$global:Error[0]
     }
-    Write-ShelliumTitle 'ПОСЛЕДНЯЯ ОШИБКА'
+    Write-ShelliumTitle 'ПOSЛЕДНЯЯ ОШИБКА'
     Write-ShelliumPaint ('  '+(ConvertTo-ShelliumSafeText $Record.Exception.Message $false)) Red
-    Write-ShelliumLabel 'Категория' $Record.CategoryInfo.Category
-    Write-ShelliumLabel 'Идентификатор' $Record.FullyQualifiedErrorId
-    if ($Record.InvocationInfo.MyCommand) { Write-ShelliumLabel 'Команда' $Record.InvocationInfo.MyCommand.Name }
-    Write-ShelliumPaint '  Исходная запись: $Error[0]' DarkGray
+    Write-ShelliumLabel 'Category' $Record.CategoryInfo.Category
+    Write-ShelliumLabel 'Identifier' $Record.FullyQualifiedErrorId
+    if ($Record.InvocationInfo.MyCommand) { Write-ShelliumLabel 'Command' $Record.InvocationInfo.MyCommand.Name }
+    Write-ShelliumPaint '  Original record: $Error[0]' DarkGray
 }
 
 function Resolve-ShelliumPresentationCommand {
