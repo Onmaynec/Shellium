@@ -27,7 +27,7 @@ tracked = subprocess.run(
     cwd=root,
     check=True,
     stdout=subprocess.PIPE,
-).stdout.decode("utf-8").split("\\0")
+).stdout.decode("utf-8").split("\0")
 for relative in tracked:
     if not relative:
         continue
@@ -39,7 +39,7 @@ for relative in tracked:
     except UnicodeDecodeError:
         errors.append(f"{relative}: tracked text file is not UTF-8")
         continue
-    if re.search(r"[А-Яа-яЁё]", content):
+    if re.search(r"[\\u0400-\\u04FF]", content):
         errors.append(f"{relative}: contains non-English Cyrillic text")
 
 # Validate local links in all maintained Markdown pages while the remaining
