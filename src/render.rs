@@ -63,7 +63,7 @@ mod tests {
     fn sample() -> Context<'static> {
         Context {
             user: "dev",
-            directory: "C:/Проекты",
+            directory: "C:/Projects",
             branch: Some("main"),
         }
     }
