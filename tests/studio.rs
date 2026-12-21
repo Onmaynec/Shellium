@@ -22,7 +22,7 @@ fn edit_preview_save_and_no_overwrite(){
     let spec=store.theme("my-studio").unwrap();
     assert_eq!(spec.palette.user,"#141E28");
     assert_eq!(spec.segments.len(),3);
-    assert!(!output.contains('\\x1b'));
+    assert!(!output.contains('\x1b'));
     let saved=fs::read(root.join("themes/my-studio.toml")).unwrap();
     assert!(run("1\nmy-studio\n2\n#123456\n10\nyes\n0\n",&cfg).contains("cannot create new file"));
     assert_eq!(saved,fs::read(root.join("themes/my-studio.toml")).unwrap());
@@ -83,6 +83,6 @@ fn welcome_fallback(){
     let banner=shellium::startup::welcome(Some(&root.join("shellium.toml")),false).unwrap();
     assert!(banner.contains("SHELLIUM"));
     assert!(banner.contains("shellium studio"));
-    assert!(!banner.contains('\\x1b'));
+    assert!(!banner.contains('\x1b'));
     fs::remove_dir_all(root).unwrap();
 }
