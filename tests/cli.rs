@@ -28,7 +28,7 @@ fn redirected_preview_is_plain() {
 fn explicit_config_is_read_only() {
     let dir = std::env::temp_dir().join(format!("shellium test {}", std::process::id()));
     fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("тема.toml");
+    let path = dir.join("theme.toml");
     let content = "schema_version = 1\ntheme = 'arctic'\n";
     fs::write(&path, content).unwrap();
     let output = cli().args(["config", "validate", "--file"]).arg(&path).output().unwrap();

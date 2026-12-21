@@ -1,4 +1,4 @@
-name: Архив релизов Shellium
+name: Shellium Release Archive
 on:
   workflow_dispatch:
 permissions:
@@ -14,7 +14,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - name: Восстановление исторических релизов
+      - name: Restore Historical Releases
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

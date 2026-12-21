@@ -2,121 +2,121 @@
   {
     "tag": "v0.1.0-alpha.1",
     "sha": "7315f5eb21bd932e18dfc49e8cfffa479d21d27e",
-    "title": "Фундамент",
-    "notes": "- Начальные Rust CLI и библиотечные модули.\n- Строгая схема TOML v1, пять встроенных тем, предпросмотр и ASCII-режим.\n- Диагностика без записи, структурированный JSON, без сбора секретов и содержимого настроек.\n- Очистка управляющих и bidi-символов в отображаемом контексте.\n- Модульные и интеграционные тесты CLI, Windows/Linux CI, артефакт Windows при успешной сборке.\n\nОграничения pre-alpha: предпросмотр на демонстрационных данных; без живого приглашения, постоянной установки, пользовательских тем и изменения оболочки/хоста. Консервативное обнаружение ANSI. Зависимости ещё не были зафиксированы; доступность бинарника зависела от CI."
+    "title": "Foundation",
+    "notes": "- Initial Rust CLI and library modules; strict TOML v1 schema, five built-in themes, preview, and ASCII mode.\n- Read-only diagnostics and structured JSON with no secrets/settings-content collection.\n- Sanitization of control and bidi characters in displayed context.\n- CLI unit/integration tests, Windows/Linux CI, Windows artifact on successful build.\n- Pre-alpha limitations: demo-data preview only; no live prompt, persistent install, custom themes, or shell/host modification.\n- Conservative ANSI detection; dependencies were not pinned and binary availability depended on CI."
   },
   {
     "tag": "v0.1.0-alpha.2",
     "sha": "67ef91bc99efd0a35a521f06dfb5ca96b5d74675",
-    "title": "Сессия PowerShell",
-    "notes": "- Явный сессионный модуль Windows PowerShell 5.1 и PowerShell 7.\n- Живые пользователь и каталог, пять палитр, ANSI/обычный и ASCII-режимы.\n- Разрешение темы Rust через JSON при активации, без создания процесса на каждое приглашение.\n- Повторное включение меняет тему без замены исходной копии; отключение/выгрузка восстанавливают прежнее приглашение, если оно не изменено извне.\n- Smoke-тесты CI обеих редакций PowerShell, файлы модуля в артефакте.\n- Без записи профиля/реестра, живого Git, установки и CMD на этом этапе."
+    "title": "PowerShell Session",
+    "notes": "- Explicit session module for Windows PowerShell 5.1 and PowerShell 7; live user and directory, five palettes, ANSI/plain and ASCII modes.\n- Rust resolves theme through JSON at activation, without a process per prompt.\n- Re-enable changes theme without replacing original copy; disable/unload restores previous prompt unless externally changed.\n- CI smoke tests for both editions and module files in artifact.\n- No profile/registry writes, live Git, installation, or CMD at this stage."
   },
   {
     "tag": "v0.1.0-alpha.3",
     "sha": "63c3c118678a5de744a415b74ddc4b2f227ab4d6",
-    "title": "Сессия CMD",
-    "notes": "- Нативные скрипты включения и восстановления CMD на основе проверенных планов Rust.\n- Пять ANSI-палитр, консервативный обычный режим, выбор через настройки/окружение, JSON-статус.\n- Сохранение безопасного исходного PROMPT при смене тем; отказ при неподдерживаемом исходном значении или внешней правке.\n- Исправлена проверка владения PowerShell 5.1 через уникальный маркер связанного scriptblock вместо сравнения ссылок.\n- Smoke-тесты CMD и Windows-артефакты CI.\n- Без постоянной установки, внедрения Clink, изменений реестра и профиля."
+    "title": "CMD Session",
+    "notes": "- Native CMD enable/restore scripts based on validated Rust plans; five ANSI palettes, conservative plain mode, configuration/environment selection, JSON status.\n- Safely preserve original PROMPT when changing themes; refuse unsupported originals or external edits.\n- Fix PowerShell 5.1 ownership check using a unique associated scriptblock marker instead of reference comparison.\n- CMD smoke tests and Windows CI artifacts.\n- No persistent installation, Clink injection, registry, or profile changes."
   },
   {
     "tag": "v0.1.0-alpha.4",
     "sha": "726bfde1de01d511a268b207c5b0e018bff5d901",
-    "title": "Безопасная установка",
-    "notes": "- Явные операции Plan, Install, Status и Uninstall для текущего пользователя.\n- Интеграция консольного профиля каждой редакции PowerShell; побайтовая копия и отказ при конфликте.\n- Отдельный ярлык CMD в меню «Пуск», без изменения AutoRun.\n- Управляемые копии, манифест владения SHA-256, сохранённая копия профиля, атомарная замена и идемпотентная установка/удаление.\n- Обнаружение VT-консоли Windows без записи в дополнение к WT_SESSION.\n- Исправлен захват области модуля PowerShell и проверка владения приглашением; изолированные тесты установки.\n- Без изменения глобального PATH, политики выполнения и обновления файлов на месте (на этом этапе)."
+    "title": "Safe Installation",
+    "notes": "- Explicit Plan/Install/Status/Uninstall for current user; console profile integration for each PowerShell edition with byte-for-byte backup and conflict refusal.\n- Separate CMD Start-menu shortcut, no AutoRun change.\n- Managed copies, SHA-256 ownership manifest, saved profile backup, atomic replacement, idempotent install/uninstall.\n- Read-only Windows VT-console detection alongside WT_SESSION.\n- Fixed PowerShell module-scope capture and prompt ownership validation; isolated installation tests.\n- No global PATH or execution-policy change and no in-place file upgrade at this stage."
   },
   {
     "tag": "v0.2.0",
     "sha": "43497ed8c9cc9581523cd309cd33f03a1118ac05",
-    "title": "Движок тем",
-    "notes": "- Версионированная декларативная схема тем, проверка RGB/ANSI, одно- и двухстрочная компоновка, маркер, разделитель и упорядоченные сегменты.\n- Двенадцать встроенных тем, семь новых RGB-палитр, редактируемые шаблоны, отчёты совместимости, схема и три примера.\n- Локальные import/export/show/validate/list тем; create/show/list/switch профилей; постоянный apply/reset без переписывания базовой конфигурации.\n- Живые пользователь, путь, хост, время и дата PowerShell; нативные путь/время/дата CMD с безопасным кодированием; Git только в предпросмотре.\n- ASCII JSON-мост для PowerShell 5.1, без дочернего процесса на каждое приглашение, ограниченный ввод и строгая валидация.\n- Пять исходных палитр CMD сохраняют отрисовку. Старые управляемые установки требуют переустановки."
+    "title": "Theme Engine",
+    "notes": "- Versioned declarative theme schema, RGB/ANSI validation, single-/multi-line layouts, marker, separator, ordered segments.\n- Twelve built-in themes, seven new RGB palettes, editable templates, compatibility reports, schema and three examples.\n- Local theme import/export/show/validate/list; profile create/show/list/switch; persistent apply/reset without rewriting base config.\n- Live user/path/host/time/date in PowerShell; native CMD path/time/date with safe encoding; Git preview only.\n- ASCII JSON bridge for PowerShell 5.1 without per-prompt child process, bounded input and strict validation.\n- Five original CMD palettes retain rendering; older managed installs require reinstall."
   },
   {
     "tag": "v0.3.0",
     "sha": "7a399cddc8ad206f2f1d93fbc10add3300ab7e6f",
-    "title": "Персонализация терминала",
-    "notes": "- Восемь пресетов хоста; полная ANSI-палитра, шрифт, курсор, выделение, прозрачность, acrylic, отступы, полоса прокрутки, цвет вкладки и необязательный локальный фон.\n- Строгий TOML оформления, создание шаблонов, валидация, предпросмотр и экспорт JSON-фрагментов.\n- Отдельные профили CMD, Windows PowerShell и PowerShell 7 через пользовательские фрагменты Windows Terminal; дополнительный интегрированный запуск установленного CMD.\n- Обнаружение терминала без записи, статус фрагмента, квитанция владения точным содержимым, явная копия и удаление с проверкой конфликтов.\n- Дополнительное приветствие с тремя пресетами, пользовательским ASCII-артом, текстом, шестью локальными полями, проверяемыми цветами и ASCII-режимом.\n- Приветствие в новых установках PowerShell и CMD; старые установки требовали переустановки.\n- Фирменный SVG и дополнительные интеграционные тесты CLI.\n- settings.json и реестр не меняются; фактическая отрисовка Windows Terminal требует ручной приёмки."
+    "title": "Terminal Personalization",
+    "notes": "- Eight host presets; full ANSI palette, font, cursor, selection, transparency, acrylic, padding, scrollbar, tab color, optional local background.\n- Strict appearance TOML, templates, validation, preview and JSON-fragment export.\n- Separate CMD/Windows PowerShell/PowerShell 7 profiles via user Windows Terminal fragments and optional integrated CMD launch.\n- Read-only terminal detection, fragment status, exact-content ownership receipt, explicit backup and conflict-checked removal.\n- Optional greeting with three presets, custom ASCII/text, six local fields, validated colors and ASCII mode.\n- Greeting for new PowerShell/CMD installs; older installations required reinstall.\n- Branded SVG and CLI integration tests.\n- settings.json and registry unchanged; host rendering requires manual acceptance."
   },
   {
     "tag": "v0.4.0",
     "sha": "c2bcb6ed6e7a99beedf1a5c4f8563e116ad57bfb",
-    "title": "Контекст разработчика",
-    "notes": "- Ограниченный поиск проектов, определение ветки вложенного репозитория и detached HEAD.\n- Явная проверка доступности/версий инструментов, отслеживаемый статус Git по запросу, рекомендации профиля для проекта.\n- Нативные показатели Windows: память, батарея, повышение прав и дополнительный замер CPU.\n- Тема workbench и восемь дополнительных настраиваемых сегментов; живая ветка Git.\n- Кэш данных проекта/системы PowerShell в сессии с ручным обновлением. Длительность по отметкам истории; индикатор результата приблизительно отражает успех PowerShell, а не нативный числовой код.\n- Дополнительные сегменты нативного кода и замера CPU; единая явная настройка окружения CMD и PowerShell.\n- CMD сохраняет нативное подмножество; без фоновой службы, WMI и автоматических запросов версий."
+    "title": "Developer Context",
+    "notes": "- Bounded project discovery, nested repository branch and detached HEAD detection.\n- Explicit tool availability/version checks, on-demand tracked Git status, project profile recommendations.\n- Native Windows metrics: memory, battery, elevation, optional CPU sample.\n- Workbench theme and eight configurable segments; live Git branch.\n- Session-cached PowerShell project/system data with manual refresh; duration from history markers and approximate PowerShell success indicator (not native numeric exit code).\n- Optional native exit-code and CPU segments; unified explicit CMD/PowerShell setup.\n- CMD retains native subset; no background service, WMI, or automatic version queries."
   },
   {
     "tag": "v0.5.0",
     "sha": "c1518d189c3a74c322e5808740482f726c2a1532",
-    "title": "Умная оболочка",
-    "notes": "- Локальные проверяемые каталоги закладок, избранного и алиасов с add/list/show/remove и JSON.\n- Навигация и дополнение закладок PowerShell, явный вызов алиасов, получение избранного и дополнительная клавиша вставки PSReadLine.\n- Дополнительный прогноз истории с восстановлением при отсутствии конфликтов, агрегаты истории сессии и измерение задержки приглашения.\n- Сессионный автоматический выбор профиля по явным правилам контекста, кэширование и резервный режим; очистка кэшей поставщиков при включении/отключении правил.\n- Человекочитаемые пути Windows, интеграционные тесты обеих редакций PowerShell и документация.\n- Дополнительный статический адаптер дополнения Clink; Clink управляется отдельно, поведение редактора требует ручной проверки."
+    "title": "Smart Shell",
+    "notes": "- Local validated bookmark/favorite/alias catalogs with add/list/show/remove and JSON.\n- PowerShell bookmark navigation/completion, explicit alias invocation, favorite retrieval, optional PSReadLine insertion key.\n- Optional history prediction with restoration when conflict-free, session-history aggregates and prompt latency measurement.\n- Session profile selection through explicit context rules, caching and fallback; provider cache clearing on rule enable/disable.\n- Human-readable Windows paths, PowerShell 5.1/7 integration tests and docs.\n- Optional static Clink completion adapter; Clink separately managed and editor behavior requires manual check."
   },
   {
     "tag": "v0.6.0",
     "sha": "760613c9e4b9e19e4451c299cb1b7e0740776c96",
-    "title": "Интерактивная Studio",
-    "notes": "- Номерная панель из восьми разделов без raw-режима и новых зависимостей.\n- Редактор приглашения с RGB, порядком сегментов, обновляемым предпросмотром и безопасным сохранением под новым именем.\n- Редакторы оформления и запуска с валидацией, предпросмотром и явным экспортом/установкой.\n- Управление профилями и продуктивностью, импорт/экспорт тем, диагностика и быстрая настройка.\n- Тесты сценариев ввода/вывода для отмены, неправильных изменений, защиты от перезаписи и сохранения.\n- Полноэкранная навигация и расширенный предпросмотр хоста тогда оставались в планах."
+    "title": "Interactive Studio",
+    "notes": "- Numbered eight-section panel without raw mode or new dependencies.\n- Prompt editor with RGB, segment ordering, refreshed preview, safe save under a new name.\n- Appearance/startup editors with validation, preview, explicit export/install.\n- Profile/productivity management, theme import/export, diagnostics and quick setup.\n- Input/output scenario tests for cancellation, invalid changes, overwrite protection and persistence.\n- Full-screen navigation and enhanced host preview remained planned."
   },
   {
     "tag": "v0.6.1",
     "sha": "a47e721ab8ff8b9204c4eb9cb84924ef905f198f",
-    "title": "Удобство использования",
-    "notes": "- Русская Studio, номерные палитры и пресеты, именованные цвета и HEX без префикса.\n- Управляемое интерактивное приветствие со стандартным резервным баннером.\n- Дополнительное оформление PowerShell: поэтапный системный отчёт, шкала памяти и явный просмотр каталога.\n- Дополнительные клавиши PSReadLine: Tab для прогноза, Ctrl+A для выделения и меню дополнения; восстановление известных исходных привязок.\n- Обнаружение CLI в сессии и явные мосты CMD/PowerShell без автоматических повторных запусков.\n- Дополнительные тесты Rust и PowerShell; интерактивная и визуальная приёмка оставалась открытой."
+    "title": "User Experience",
+    "notes": "- Russian Studio, numbered palettes/presets, named colors and HEX without prefix.\n- Managed interactive greeting with default fallback banner.\n- Additional PowerShell presentation: staged system report, memory bar, explicit directory view.\n- Extra PSReadLine keys: Tab prediction, Ctrl+A selection and completion menu; restoration of known original bindings.\n- Session CLI discovery and explicit CMD/PowerShell bridges without automatic retries.\n- Additional Rust/PowerShell tests; interactive and visual acceptance remained open."
   },
   {
     "tag": "v0.6.2",
     "sha": "c459b7f7fc0f223f860d210a65792b4bfd6471f2",
-    "title": "Движок оформления",
-    "notes": "- Структурированные отчёты сети и процессов, явные отчёты ICMP и Git.\n- Три сессионных стиля, общие заголовки, шкалы и стадии прогресса.\n- Обёртки интерактивных systeminfo, ipconfig и tasklist; передача нативных аргументов.\n- Владение обёртками через динамические модули; расширенные приёмочные тесты.\n- Tab принимает прогноз PSReadLine либо использует обычное дополнение.\n- Существующие команды пользователя и нативные программы остаются доступны."
+    "title": "Presentation Engine",
+    "notes": "- Structured network/process reports, explicit ICMP and Git reports.\n- Three session styles, shared headings, bars and progress stages.\n- Interactive systeminfo/ipconfig/tasklist wrappers with native argument forwarding.\n- Wrapper ownership through dynamic modules; expanded acceptance tests.\n- Tab accepts PSReadLine prediction or ordinary completion.\n- Existing user commands and native programs remain available."
   },
   {
     "tag": "v0.6.3",
     "sha": "00772f97fb98c24fd8f92459da2bf72f1e4324c2",
-    "title": "Визуальное окружение",
-    "notes": "- Постоянные визуальные настройки и раздел 9 Studio.\n- Глобальные обёртки заменены маршрутизацией отдельных команд через PSReadLine; нативные команды сохранены для скриптов.\n- Анимация реального ожидания ICMP, ограниченное дерево файлов, явный итог сборки Cargo.\n- Обнаружение CLI только в сессии, нативная обработка аргументов, тесты безопасности команд и настроек."
+    "title": "Visual Environment",
+    "notes": "- Persistent visual settings and Studio section 9.\n- Global wrappers replaced by routing individual commands through PSReadLine; native commands preserved for scripts.\n- Real ICMP wait animation, bounded file tree, explicit Cargo build summary.\n- Session-only CLI discovery, native argument handling, command/settings safety tests."
   },
   {
     "tag": "v0.6.4",
     "sha": "c69a3eac487c0aefe9266294efa5d9337c111872",
     "title": "Studio 2.0",
-    "notes": "- Полноэкранная панель, живой RGB-редактор с безопасным сохранением под новым именем и активацией, визуальные настройки и справка.\n- Постоянная настройка дополнительных клавиш, совместимая с прежними файлами.\n- Фиксированные межоболочечные рецепты, отчёт по локальным дискам и стартовая справка.\n- Обновление управляемых файлов с предварительной проверкой, копиями и попыткой отката без изменения профиля.\n- Классическое резервное меню и тесты; остальные редакторы сохраняют построчный ввод."
+    "notes": "- Full-screen panel, live RGB editor with safe save under new name and activation, visual settings and help.\n- Persistent extra-key settings compatible with older files.\n- Fixed cross-shell recipes, local-drive report, startup help.\n- Managed-file upgrade with pre-validation, backups and attempted rollback without profile changes.\n- Classic fallback menu and tests; other editors retain line-based input."
   },
   {
     "tag": "v0.6.5",
     "sha": "1d7711a00bcb545287a07f6fa1e99736caf14206",
-    "title": "Единое окружение",
-    "notes": "- Двуязычный каталог с поиском, палитра F2, живой локальный системный монитор.\n- Консервативный анализ сигнатур оболочек без записи и явные подсказки рецептов.\n- Полноэкранный список профилей с подтверждением активации.\n- Постоянные режимы Tab smart/complete/native и явный отчёт об ошибках.\n- Уменьшена частота перерисовки монитора, сохранена совместимость визуальных настроек, добавлены тесты."
+    "title": "Unified Environment",
+    "notes": "- Bilingual searchable catalog, F2 palette, live local system monitor.\n- Conservative shell-signature analysis without writes and explicit recipe hints.\n- Full-screen profile list with activation confirmation.\n- Persistent Tab modes smart/complete/native and explicit error report.\n- Reduced monitor redraw frequency, preserved visual-settings compatibility, added tests."
   },
   {
     "tag": "v0.7.0",
     "sha": "de073d90945724fbff6f5da9d71cea3e1495681d",
-    "title": "Экосистема расширений",
-    "notes": "- Декларативный API расширений v1, схема и пример пакета.\n- Локальный менеджер с явным одобрением конкретного содержимого и отказом при ошибках валидации.\n- Одобренные команды-справки с указанием источника в CLI и палитре Studio.\n- Явный импорт тем с префиксом расширения и применение пресетов оформления.\n- Раздел расширений Studio, помощник PowerShell, автодополнение Clink и регрессионные тесты.\n- Исполняемые плагины и динамические поставщики сегментов отложены намеренно."
+    "title": "Extension Ecosystem",
+    "notes": "- Declarative Extension API v1, schema and sample package.\n- Local manager with explicit approval of exact content and refusal on validation errors.\n- Approved reference commands with source attribution in CLI/Studio palette.\n- Explicit theme import with extension prefix and presentation preset application.\n- Studio extension section, PowerShell helper, Clink completion and regression tests.\n- Executable plugins and dynamic segment providers intentionally deferred."
   },
   {
     "tag": "v0.8.0",
     "sha": "87ddaf7ba960647379ab7b5be14abc70f6a2d9d8",
-    "title": "Распространение",
-    "notes": "- Portable ZIP Windows x64, файл SHA-256 и манифест каждого файла пакета.\n- Локальный мастер установки с проверкой целостности; CLI без Rust.\n- Откат управляемых файлов с проверкой принадлежности, резервной копией для отмены и защитой от конфликтов.\n- Smoke-тесты распространения в CI и публикация предварительных выпусков по тегам после успешных проверок.\n- Подготовка пакетных менеджеров и документация распространения/восстановления."
+    "title": "Distribution",
+    "notes": "- Windows x64 portable ZIP, SHA-256 file and per-file package manifest.\n- Local install wizard with integrity verification; CLI without Rust.\n- Managed-file rollback with ownership checks, undo backup and conflict protection.\n- Distribution smoke tests in CI and tag-based pre-release publication after checks pass.\n- Package-manager preparation and distribution/recovery docs."
   },
   {
     "tag": "v0.9.0",
     "sha": "0cd00da2e3fa94c32deb9dd113ec89705fb2d2c8",
-    "title": "Кандидат на выпуск",
-    "notes": "- Восстановлен повреждённый установщик; сохранены обновление и откат, добавлен поиск резервных копий.\n- Проверка синтаксиса всех отслеживаемых PowerShell-скриптов в 5.1 и 7 перед интеграционными тестами.\n- Диагностика конфигурации без записи и раскрытия содержимого, регрессионные тесты.\n- Общая защита управляемых путей каталогов и визуальных настроек от символьных ссылок и reparse points.\n- Прокрутка главного меню Studio и исправление окончания строки SHA-256.\n- Документированы критерии стабильного выпуска и оставшиеся ручные проверки."
+    "title": "Release Candidate",
+    "notes": "- Restored broken installer; retained upgrade/rollback and added backup discovery.\n- Parse all tracked PowerShell scripts in 5.1/7 before integration tests.\n- Read-only configuration diagnostics without content disclosure and regression tests.\n- Shared protection of managed catalog/visual paths from symlinks/reparse points.\n- Studio main-menu scrolling and SHA-256 line-ending fix.\n- Documented stable-release criteria and remaining manual checks."
   },
   {
     "tag": "v1.0.0-rc.1",
     "sha": "cce5bffaca444f49002765b3faa642b19cb27cfe",
-    "title": "Подготовка стабильного выпуска",
-    "notes": "- Исправлено отключение стандартного приветствия, сохраняются последовательные резервные копии настроек запуска.\n- Строгий код завершения диагностики и проверка установленных файлов без записи.\n- Семантические версии RC-пакетов, публикация по тегам только предварительных выпусков.\n- Инструмент ручной приёмки, чек-лист стабильного выпуска и регрессионные тесты.\n- Восстановление дополнительных клавиш редактора при отключении оформления."
+    "title": "Stable Release Preparation",
+    "notes": "- Fixed disabling default greeting and preserved sequential startup-setting backups.\n- Strict diagnostics exit code and read-only installed-file verification.\n- Semantic RC package versions; tag publishing produces pre-releases only.\n- Manual acceptance tool, stable-release checklist and regression tests.\n- Restore extra editor keys when presentation is disabled."
   },
   {
     "tag": "v1.0.0-rc.2",
     "sha": "3bd8c47befb63c0737771c3e296f7e17c6cdc7df",
-    "title": "Стабилизация перед выпуском",
-    "notes": "- Исправлена ошибка владения при сериализации отчёта строгой диагностики.\n- Регрессионные тесты исправных и повреждённых конфигураций в строгом текстовом и JSON-режимах.\n- Зависимые интеграционные проверки не запускаются после ошибки сборки или тестов.\n- Дерево разрешённых зависимостей и lock-файл публикуются как артефакты CI для анализа.\n- Инструмент приёмки включён в portable ZIP для Windows."
+    "title": "Pre-release Stabilization",
+    "notes": "- Fixed ownership error while serializing strict diagnostics report.\n- Regression tests for valid/corrupted configuration in strict text and JSON modes.\n- Dependent integration checks stop after build/test failures.\n- Resolved dependency tree and lock file published as CI artifacts for analysis.\n- Acceptance tool included in Windows portable ZIP."
   },
   {
     "tag": "v1.0.0-rc.3",
     "sha": "c34fdb9fba5570329705a70cd73787af05ec4614",
-    "title": "Надёжность конфигурации и приёмки",
-    "notes": "- Расширена диагностика каталогов закладок, избранного и алиасов.\n- Защищён сброс активной темы от перенаправленных путей.\n- Проверка типа файла конфигурации перед открытием.\n- Get-ShelliumHealth и инструмент приёмки используют активную сессию.\n- Добавлены регрессионные тесты."
+    "title": "Configuration Reliability and Acceptance",
+    "notes": "- Expanded diagnostics for bookmark/favorite/alias catalogs.\n- Protected active-theme reset from redirected paths.\n- Check configuration file type before opening.\n- Get-ShelliumHealth and acceptance tool use active session.\n- Added regression tests."
   }
 ]

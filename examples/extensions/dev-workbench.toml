@@ -7,14 +7,14 @@ description = "Sample theme, command reference and presentation preset."
 permissions = ["palette", "themes", "presentation"]
 
 [[commands]]
-title = "Проверить сборку Rust"
+title = "Check Rust build"
 command = "cargo check"
-keywords = "rust cargo check проверка"
+keywords = "rust cargo check validation"
 
 [[commands]]
-title = "Тестирование Rust"
+title = "Rust testing"
 command = "cargo test"
-keywords = "rust cargo test тесты"
+keywords = "rust cargo test tests"
 
 [[themes]]
 schema_version = 1

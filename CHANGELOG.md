@@ -1,187 +1,187 @@
-# История изменений
+# Changelog
 
-## v1.0.0-rc.4 — Контроль качества и сборки
+## v1.0.0-rc.4 — Quality Gates and Builds
 
-- Строгая диагностика каталогов тем и профилей, включая записи, скрытые обычным списком.
-- Один разрешённый Cargo.lock для Windows/Linux в рамках запуска CI; сборка, Clippy и тесты с --locked.
-- RustSec проверяет фактическое разрешение зависимостей без игнорирования ошибок.
-- Проверка локальных ссылок документации и согласованности номера версии.
-- Русскоязычный шаблон PR, правила участия и конфигурация Dependabot.
-- Русскоязычное описание нового релиза формируется из CHANGELOG после проверки точного тега.
+- Strict diagnostics for theme and profile directories, including entries hidden from ordinary listings.
+- One resolved Cargo.lock for Windows/Linux per CI run; build, Clippy, and tests with --locked.
+- RustSec audits the actual dependency resolution without suppressing errors.
+- Local documentation-link and version-consistency checks.
+- English PR template, contribution guidelines, and Dependabot configuration.
+- New release descriptions are generated in English from CHANGELOG after verifying the exact tag.
 
-## v1.0.0-rc.3 — Надёжность конфигурации и приёмки
+## v1.0.0-rc.3 — Configuration Reliability and Acceptance
 
-- Диагностика проверяет каталоги закладок, избранного и алиасов без раскрытия их значений.
-- Сброс активной темы отклоняет перенаправленные управляемые пути.
-- Перед открытием конфигурации проверяется тип файла; общая защита путей применяется в каталоге продуктивности.
-- Get-ShelliumHealth и инструмент приёмки используют бинарник и настройки активной сессии.
-- Добавлены регрессионные проверки; стабильный выпуск остаётся на этапе приёмки.
+- Diagnostics check bookmark, favorite, and alias catalogs without exposing their values.
+- Active-theme reset refuses redirected managed paths.
+- File type is checked before opening configuration; shared path protection applies to the productivity catalog.
+- Get-ShelliumHealth and the acceptance tool use the active session's binary and settings.
+- Regression checks added; stable release remains in acceptance.
 
-## v1.0.0-rc.2 — Стабилизация перед выпуском
+## v1.0.0-rc.2 — Pre-release Stabilization
 
-- Исправлена ошибка владения при сериализации отчёта строгой диагностики.
-- Регрессионные тесты исправных и повреждённых конфигураций в строгом текстовом и JSON-режимах.
-- Зависимые интеграционные проверки не запускаются после ошибки сборки или тестов.
-- Дерево разрешённых зависимостей и lock-файл публикуются как артефакты CI для анализа.
-- Инструмент приёмки включён в portable ZIP для Windows.
+- Fixed an ownership error while serializing the strict diagnostics report.
+- Regression tests for valid and corrupted configurations in strict text and JSON modes.
+- Dependent integration checks do not run after build or test failures.
+- Resolved dependency tree and lock file are published as CI artifacts for analysis.
+- Acceptance tool included in the Windows portable ZIP.
 
-## v1.0.0-rc.1 — Подготовка стабильного выпуска
+## v1.0.0-rc.1 — Stable Release Preparation
 
-- Исправлено отключение стандартного приветствия, сохраняются последовательные резервные копии настроек запуска.
-- Строгий код завершения диагностики и проверка установленных файлов без записи.
-- Семантические версии RC-пакетов, публикация по тегам только предварительных выпусков.
-- Инструмент ручной приёмки, чек-лист стабильного выпуска и регрессионные тесты.
-- Восстановление дополнительных клавиш редактора при отключении оформления.
+- Fixed disabling the default greeting; sequential backups of startup settings are preserved.
+- Strict diagnostics exit code and read-only installed-file verification.
+- Semantic RC package versions; tag publishing produces pre-releases only.
+- Manual acceptance tool, stable-release checklist, and regression tests.
+- Restores extra editor keys when presentation is disabled.
 
-## v0.9.0 — Кандидат на выпуск
+## v0.9.0 — Release Candidate
 
-- Восстановлен повреждённый установщик; сохранены обновление и откат, добавлен поиск резервных копий.
-- Проверка синтаксиса всех отслеживаемых PowerShell-скриптов в 5.1 и 7 перед интеграционными тестами.
-- Диагностика конфигурации без записи и раскрытия содержимого, регрессионные тесты.
-- Общая защита управляемых путей каталогов и визуальных настроек от символьных ссылок и reparse points.
-- Прокрутка главного меню Studio и исправление окончания строки SHA-256.
-- Документированы критерии стабильного выпуска и оставшиеся ручные проверки.
+- Restored the broken installer; retained upgrade and rollback, added backup discovery.
+- Syntax validation of all tracked PowerShell scripts in 5.1 and 7 before integration tests.
+- Read-only configuration diagnostics without exposing contents, with regression tests.
+- Shared protection against symlinks and reparse points for managed catalog and visual-settings paths.
+- Studio main-menu scrolling and SHA-256 line-ending fix.
+- Documented stable-release criteria and remaining manual checks.
 
-## v0.8.0 — Распространение и развёртывание
+## v0.8.0 — Distribution and Deployment
 
-- Portable ZIP Windows x64, файл SHA-256 и манифест каждого файла пакета.
-- Локальный мастер установки с проверкой целостности; CLI без Rust.
-- Откат управляемых файлов с проверкой принадлежности, резервной копией для отмены и защитой от конфликтов.
-- Smoke-тесты распространения в CI и публикация предварительных выпусков по тегам после успешных проверок.
-- Подготовка пакетных менеджеров и документация распространения/восстановления.
+- Windows x64 portable ZIP, SHA-256 file, and manifest for every package file.
+- Local installation wizard with integrity verification; CLI without Rust.
+- Managed-file rollback with ownership checks, undo backup, and conflict protection.
+- Distribution smoke tests in CI and tag-based pre-release publishing after successful checks.
+- Package-manager preparation and distribution/recovery documentation.
 
-## v0.7.0 — Экосистема расширений
+## v0.7.0 — Extension Ecosystem
 
-- Декларативный API расширений v1, схема и пример пакета.
-- Локальный менеджер с явным одобрением конкретного содержимого и отказом при ошибках валидации.
-- Одобренные команды-справки с указанием источника в CLI и палитре Studio.
-- Явный импорт тем с префиксом расширения и применение пресетов оформления.
-- Раздел расширений Studio, помощник PowerShell, автодополнение Clink и регрессионные тесты.
-- Исполняемые плагины и динамические поставщики сегментов отложены намеренно.
+- Declarative Extension API v1, schema, and sample package.
+- Local manager with explicit approval of exact content and refusal on validation errors.
+- Approved reference commands with source attribution in CLI and Studio palette.
+- Explicit theme import with extension prefix and application of presentation presets.
+- Studio extensions section, PowerShell helper, Clink completion, and regression tests.
+- Executable plugins and dynamic segment providers intentionally deferred.
 
-## v0.6.5 — Единое окружение и интеллектуальная маршрутизация
+## v0.6.5 — Unified Environment and Smart Routing
 
-- Двуязычный каталог с поиском, палитра F2, живой локальный системный монитор.
-- Консервативный анализ сигнатур оболочек без записи и явные подсказки рецептов.
-- Полноэкранный список профилей с подтверждением активации.
-- Постоянные режимы Tab smart/complete/native и явный отчёт об ошибках.
-- Уменьшена частота перерисовки монитора, сохранена совместимость визуальных настроек, добавлены тесты.
+- Bilingual searchable catalog, F2 palette, live local system monitor.
+- Conservative shell-signature analysis without writes and explicit recipe hints.
+- Full-screen profile list with activation confirmation.
+- Persistent Tab modes smart/complete/native and explicit error report.
+- Reduced monitor redraw frequency, preserved visual-settings compatibility, and added tests.
 
-## v0.6.4 — Studio 2.0 и универсальная оболочка
+## v0.6.4 — Studio 2.0 and Unified Shell
 
-- Полноэкранная панель, живой RGB-редактор с безопасным сохранением под новым именем и активацией, визуальные настройки и справка.
-- Постоянная настройка дополнительных клавиш, совместимая с прежними файлами.
-- Фиксированные межоболочечные рецепты, отчёт по локальным дискам и стартовая справка.
-- Обновление управляемых файлов с предварительной проверкой, копиями и попыткой отката без изменения профиля.
-- Классическое резервное меню и тесты; остальные редакторы сохраняют построчный ввод.
+- Full-screen panel, live RGB editor with safe save under a new name and activation, visual settings, and help.
+- Persistent extra-key configuration compatible with older files.
+- Fixed cross-shell recipes, local-drive report, and startup help.
+- Managed-file upgrade with pre-validation, backups, and attempted rollback without changing the profile.
+- Classic fallback menu and tests; other editors retain line-based input.
 
-## v0.6.3 — Визуальное окружение и движок анимаций
+## v0.6.3 — Visual Environment and Animation Engine
 
-- Постоянные визуальные настройки и раздел 9 Studio.
-- Глобальные обёртки заменены маршрутизацией отдельных команд через PSReadLine; нативные команды сохранены для скриптов.
-- Анимация реального ожидания ICMP, ограниченное дерево файлов, явный итог сборки Cargo.
-- Обнаружение CLI только в сессии, нативная обработка аргументов, тесты безопасности команд и настроек.
+- Persistent visual settings and Studio section 9.
+- Global wrappers replaced by routing individual commands through PSReadLine; native commands remain available to scripts.
+- Real ICMP wait animation, bounded file tree, explicit Cargo build summary.
+- Session-only CLI discovery, native argument handling, command/settings safety tests.
 
-## v0.6.2 — Расширенный движок оформления
+## v0.6.2 — Extended Presentation Engine
 
-- Структурированные отчёты сети и процессов, явные отчёты ICMP и Git.
-- Три сессионных стиля, общие заголовки, шкалы и стадии прогресса.
-- Обёртки интерактивных systeminfo, ipconfig и tasklist; передача нативных аргументов.
-- Владение обёртками через динамические модули; расширенные приёмочные тесты.
-- Tab принимает прогноз PSReadLine либо использует обычное дополнение.
-- Существующие команды пользователя и нативные программы остаются доступны.
+- Structured network and process reports, explicit ICMP and Git reports.
+- Three session styles, shared headings, bars, and progress stages.
+- Interactive systeminfo, ipconfig, and tasklist wrappers; native argument forwarding.
+- Wrapper ownership through dynamic modules; expanded acceptance tests.
+- Tab accepts PSReadLine prediction or falls back to ordinary completion.
+- Existing user commands and native programs remain available.
 
-## v0.6.1 — Удобство использования
+## v0.6.1 — User Experience
 
-- Русская Studio, номерные палитры и пресеты, именованные цвета и HEX без префикса.
-- Управляемое интерактивное приветствие со стандартным резервным баннером.
-- Дополнительное оформление PowerShell: поэтапный системный отчёт, шкала памяти и явный просмотр каталога.
-- Дополнительные клавиши PSReadLine: Tab для прогноза, Ctrl+A для выделения и меню дополнения; восстановление известных исходных привязок.
-- Обнаружение CLI в сессии и явные мосты CMD/PowerShell без автоматических повторных запусков.
-- Дополнительные тесты Rust и PowerShell; интерактивная и визуальная приёмка оставалась открытой.
+- Russian Studio, numbered palettes and presets, named colors and HEX without prefix.
+- Managed interactive greeting with a default fallback banner.
+- Additional PowerShell presentation: staged system report, memory bar, and explicit directory view.
+- Extra PSReadLine keys: Tab for prediction, Ctrl+A selection, and completion menu; restoration of known original bindings.
+- Session CLI discovery and explicit CMD/PowerShell bridges without automatic retries.
+- Additional Rust and PowerShell tests; interactive and visual acceptance remained open.
 
-## v0.6.0 — Интерактивная Studio тем
+## v0.6.0 — Interactive Theme Studio
 
-- Номерная панель из восьми разделов без raw-режима и новых зависимостей.
-- Редактор приглашения с RGB, порядком сегментов, обновляемым предпросмотром и безопасным сохранением под новым именем.
-- Редакторы оформления и запуска с валидацией, предпросмотром и явным экспортом/установкой.
-- Управление профилями и продуктивностью, импорт/экспорт тем, диагностика и быстрая настройка.
-- Тесты сценариев ввода/вывода для отмены, неправильных изменений, защиты от перезаписи и сохранения.
-- Полноэкранная навигация и расширенный предпросмотр хоста тогда оставались в планах.
+- Numbered eight-section panel without raw mode or new dependencies.
+- Prompt editor with RGB, segment ordering, refreshed preview, and safe save under a new name.
+- Appearance and startup editors with validation, preview, and explicit export/install.
+- Profile and productivity management, theme import/export, diagnostics, and quick setup.
+- Input/output scenario tests for cancellation, invalid changes, overwrite protection, and persistence.
+- Full-screen navigation and enhanced host preview remained planned.
 
-## v0.5.0 — Умная оболочка и продуктивность
+## v0.5.0 — Smart Shell and Productivity
 
-- Локальные проверяемые каталоги закладок, избранного и алиасов с add/list/show/remove и JSON.
-- Навигация и дополнение закладок PowerShell, явный вызов алиасов, получение избранного и дополнительная клавиша вставки PSReadLine.
-- Дополнительный прогноз истории с восстановлением при отсутствии конфликтов, агрегаты истории сессии и измерение задержки приглашения.
-- Сессионный автоматический выбор профиля по явным правилам контекста, кэширование и резервный режим; очистка кэшей поставщиков при включении/отключении правил.
-- Человекочитаемые пути Windows, интеграционные тесты обеих редакций PowerShell и документация.
-- Дополнительный статический адаптер дополнения Clink; Clink управляется отдельно, поведение редактора требует ручной проверки.
+- Local validated bookmark, favorite, and alias catalogs with add/list/show/remove and JSON.
+- PowerShell bookmark navigation/completion, explicit alias invocation, favorite retrieval, and optional PSReadLine insertion key.
+- Optional history prediction with restoration when conflict-free, session-history aggregates, and prompt-latency measurement.
+- Session-level automatic profile selection through explicit context rules, caching, and fallback; provider cache clearing when rules are enabled/disabled.
+- Human-readable Windows paths, integration tests for both PowerShell editions, and documentation.
+- Optional static Clink completion adapter; Clink remains separately managed and editor behavior requires manual verification.
 
-## v0.4.0 — Контекст разработчика и системная аналитика
+## v0.4.0 — Developer Context and System Intelligence
 
-- Ограниченный поиск проектов, определение ветки вложенного репозитория и detached HEAD.
-- Явная проверка доступности/версий инструментов, отслеживаемый статус Git по запросу, рекомендации профиля для проекта.
-- Нативные показатели Windows: память, батарея, повышение прав и дополнительный замер CPU.
-- Тема workbench и восемь дополнительных настраиваемых сегментов; живая ветка Git.
-- Кэш данных проекта/системы PowerShell в сессии с ручным обновлением. Длительность по отметкам истории; индикатор результата приблизительно отражает успех PowerShell, а не нативный числовой код.
-- Дополнительные сегменты нативного кода и замера CPU; единая явная настройка окружения CMD и PowerShell.
-- CMD сохраняет нативное подмножество; без фоновой службы, WMI и автоматических запросов версий.
+- Bounded project discovery, nested repository branch detection, and detached HEAD support.
+- Explicit tool availability/version checks, on-demand tracked Git status, and project profile recommendations.
+- Native Windows metrics: memory, battery, elevation, and optional CPU sampling.
+- Workbench theme and eight additional configurable segments; live Git branch.
+- Session-cached PowerShell project/system data with manual refresh. Duration from history markers; success indicator approximately reflects PowerShell success, not native numeric exit code.
+- Optional native exit-code and CPU-sampling segments; unified explicit CMD/PowerShell environment setup.
+- CMD retains its native subset; no background service, WMI, or automatic version queries.
 
-## v0.3.0 — Оформление и персонализация терминала
+## v0.3.0 — Terminal Appearance and Personalization
 
-- Восемь пресетов хоста; полная ANSI-палитра, шрифт, курсор, выделение, прозрачность, acrylic, отступы, полоса прокрутки, цвет вкладки и необязательный локальный фон.
-- Строгий TOML оформления, создание шаблонов, валидация, предпросмотр и экспорт JSON-фрагментов.
-- Отдельные профили CMD, Windows PowerShell и PowerShell 7 через пользовательские фрагменты Windows Terminal; дополнительный интегрированный запуск установленного CMD.
-- Обнаружение терминала без записи, статус фрагмента, квитанция владения точным содержимым, явная копия и удаление с проверкой конфликтов.
-- Дополнительное приветствие с тремя пресетами, пользовательским ASCII-артом, текстом, шестью локальными полями, проверяемыми цветами и ASCII-режимом.
-- Приветствие в новых установках PowerShell и CMD; старые установки требовали переустановки.
-- Фирменный SVG и дополнительные интеграционные тесты CLI.
-- settings.json и реестр не меняются; фактическая отрисовка Windows Terminal требует ручной приёмки.
+- Eight host presets; full ANSI palette, font, cursor, selection, transparency, acrylic, padding, scrollbar, tab color, and optional local background.
+- Strict appearance TOML, template creation, validation, preview, and JSON-fragment export.
+- Separate CMD, Windows PowerShell, and PowerShell 7 profiles through user Windows Terminal fragments; optional integrated launch of installed CMD.
+- Read-only terminal detection, fragment status, exact-content ownership receipt, explicit backup and conflict-checked removal.
+- Optional greeting with three presets, custom ASCII art/text, six local fields, validated colors, and ASCII mode.
+- Greeting in new PowerShell and CMD installations; older installations required reinstall.
+- Branded SVG and additional CLI integration tests.
+- settings.json and registry remain unchanged; actual Windows Terminal rendering requires manual acceptance.
 
-## v0.2.0 — Движок тем
+## v0.2.0 — Theme Engine
 
-- Версионированная декларативная схема тем, проверка RGB/ANSI, одно- и двухстрочная компоновка, маркер, разделитель и упорядоченные сегменты.
-- Двенадцать встроенных тем, семь новых RGB-палитр, редактируемые шаблоны, отчёты совместимости, схема и три примера.
-- Локальные import/export/show/validate/list тем; create/show/list/switch профилей; постоянный apply/reset без переписывания базовой конфигурации.
-- Живые пользователь, путь, хост, время и дата PowerShell; нативные путь/время/дата CMD с безопасным кодированием; Git только в предпросмотре.
-- ASCII JSON-мост для PowerShell 5.1, без дочернего процесса на каждое приглашение, ограниченный ввод и строгая валидация.
-- Пять исходных палитр CMD сохраняют отрисовку. Старые управляемые установки требуют переустановки.
+- Versioned declarative theme schema, RGB/ANSI validation, single-/multi-line layouts, marker, separator, and ordered segments.
+- Twelve built-in themes, seven new RGB palettes, editable templates, compatibility reports, schema, and three examples.
+- Local theme import/export/show/validate/list; profile create/show/list/switch; persistent apply/reset without rewriting base configuration.
+- Live user, path, host, time, and date in PowerShell; native CMD path/time/date with safe encoding; Git in preview only.
+- ASCII JSON bridge for PowerShell 5.1, no child process per prompt, bounded input, and strict validation.
+- Five original CMD palettes retain rendering. Older managed installations require reinstall.
 
-## v0.1.0-alpha.4 — Безопасная установка
+## v0.1.0-alpha.4 — Safe Installation
 
-- Явные операции Plan, Install, Status и Uninstall для текущего пользователя.
-- Интеграция консольного профиля каждой редакции PowerShell; побайтовая копия и отказ при конфликте.
-- Отдельный ярлык CMD в меню «Пуск», без изменения AutoRun.
-- Управляемые копии, манифест владения SHA-256, сохранённая копия профиля, атомарная замена и идемпотентная установка/удаление.
-- Обнаружение VT-консоли Windows без записи в дополнение к WT_SESSION.
-- Исправлен захват области модуля PowerShell и проверка владения приглашением; изолированные тесты установки.
-- Без изменения глобального PATH, политики выполнения и обновления файлов на месте (на этом этапе).
+- Explicit Plan, Install, Status, and Uninstall operations for the current user.
+- Console profile integration for each PowerShell edition; byte-for-byte backup and refusal on conflict.
+- Separate CMD Start-menu shortcut, without AutoRun changes.
+- Managed copies, SHA-256 ownership manifest, saved profile backup, atomic replacement, and idempotent install/uninstall.
+- Read-only Windows VT-console detection in addition to WT_SESSION.
+- Fixed PowerShell module-scope capture and prompt ownership validation; isolated installation tests.
+- No global PATH, execution-policy changes, or in-place file upgrades at this stage.
 
-## v0.1.0-alpha.3 — Сессия CMD
+## v0.1.0-alpha.3 — CMD Session
 
-- Нативные скрипты включения и восстановления CMD на основе проверенных планов Rust.
-- Пять ANSI-палитр, консервативный обычный режим, выбор через настройки/окружение, JSON-статус.
-- Сохранение безопасного исходного PROMPT при смене тем; отказ при неподдерживаемом исходном значении или внешней правке.
-- Исправлена проверка владения PowerShell 5.1 через уникальный маркер связанного scriptblock вместо сравнения ссылок.
-- Smoke-тесты CMD и Windows-артефакты CI.
-- Без постоянной установки, внедрения Clink, изменений реестра и профиля.
+- Native CMD enable/restore scripts based on validated Rust plans.
+- Five ANSI palettes, conservative plain mode, configuration/environment selection, JSON status.
+- Safe original PROMPT preservation when changing themes; refusal for unsupported original values or external edits.
+- Fixed PowerShell 5.1 ownership validation using a unique associated scriptblock marker instead of reference comparison.
+- CMD smoke tests and Windows CI artifacts.
+- No persistent installation, Clink injection, registry, or profile changes.
 
-## v0.1.0-alpha.2 — Сессия PowerShell
+## v0.1.0-alpha.2 — PowerShell Session
 
-- Явный сессионный модуль Windows PowerShell 5.1 и PowerShell 7.
-- Живые пользователь и каталог, пять палитр, ANSI/обычный и ASCII-режимы.
-- Разрешение темы Rust через JSON при активации, без создания процесса на каждое приглашение.
-- Повторное включение меняет тему без замены исходной копии; отключение/выгрузка восстанавливают прежнее приглашение, если оно не изменено извне.
-- Smoke-тесты CI обеих редакций PowerShell, файлы модуля в артефакте.
-- Без записи профиля/реестра, живого Git, установки и CMD на этом этапе.
+- Explicit session module for Windows PowerShell 5.1 and PowerShell 7.
+- Live user and directory, five palettes, ANSI/plain and ASCII modes.
+- Rust theme resolution through JSON on activation, without a process per prompt.
+- Re-enablement changes the theme without replacing the original copy; disable/unload restores the previous prompt if not externally modified.
+- CI smoke tests for both PowerShell editions; module files in artifact.
+- No profile/registry writes, live Git, installation, or CMD at this stage.
 
-## v0.1.0-alpha.1 — Фундамент
+## v0.1.0-alpha.1 — Foundation
 
-- Начальные Rust CLI и библиотечные модули.
-- Строгая схема TOML v1, пять встроенных тем, предпросмотр и ASCII-режим.
-- Диагностика без записи, структурированный JSON, без сбора секретов и содержимого настроек.
-- Очистка управляющих и bidi-символов в отображаемом контексте.
-- Модульные и интеграционные тесты CLI, Windows/Linux CI, артефакт Windows при успешной сборке.
+- Initial Rust CLI and library modules.
+- Strict TOML v1 schema, five built-in themes, preview, and ASCII mode.
+- Read-only diagnostics, structured JSON, no collection of secrets or settings contents.
+- Sanitization of control and bidi characters in displayed context.
+- CLI unit and integration tests, Windows/Linux CI, Windows artifact on successful build.
 
-Ограничения pre-alpha: предпросмотр на демонстрационных данных; без живого приглашения, постоянной установки, пользовательских тем и изменения оболочки/хоста. Консервативное обнаружение ANSI. Зависимости ещё не были зафиксированы; доступность бинарника зависела от CI.
+Pre-alpha limitations: preview uses demo data; no live prompt, persistent installation, user themes, or shell/host modification. Conservative ANSI detection. Dependencies were not yet pinned; binary availability depended on CI.

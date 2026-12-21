@@ -135,8 +135,8 @@ pub fn welcome(config_path: Option<&Path>,color:bool)->Result<String,String>{
         None=>preset("developer").expect("built-in startup"),
     };
     let banner=spec.render(color)?;
-    let heading=if color{"\x1b[38;2;45;212;191mSHELLIUM / Рабочее окружение\x1b[0m"}else{"SHELLIUM / Рабочее окружение"};
-    Ok(format!("{banner}\n\n{heading}\n----------------------------------------\n  shellium studio   - настройки и темы\n  systeminfo        - информация о системе (PowerShell)\n  ipconfig          - сетевые подключения (PowerShell)\n  tasklist          - процессы (PowerShell)\n  shellium visual show - визуальные настройки\n  shellium plugin list - установленные расширения\n  shellium palette     - поиск команд\n  shellium monitor     - системный монитор\n  shellium bridge plan date - межоболочечные команды\n  shellium studio --classic - резервное меню\n  shellium health   - проверка конфигурации\n  shellium --help   - справка\n----------------------------------------"))
+    let heading=if color{"\x1b[38;2;45;212;191mSHELLIUM / Developer Environment\x1b[0m"}else{"SHELLIUM / Developer Environment"};
+    Ok(format!("{banner}\n\n{heading}\n----------------------------------------\n  shellium studio   - settings and themes\n  systeminfo        - system information (PowerShell)\n  ipconfig          - network connections (PowerShell)\n  tasklist          - processes (PowerShell)\n  shellium visual show - visual settings\n  shellium plugin list - installed extensions\n  shellium palette     - command search\n  shellium monitor     - system monitor\n  shellium bridge plan date - cross-shell commands\n  shellium studio --classic - fallback menu\n  shellium health   - configuration check\n  shellium --help   - help\n----------------------------------------"))
 }
 
 #[cfg(test)]

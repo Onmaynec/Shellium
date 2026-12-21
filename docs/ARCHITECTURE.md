@@ -1,61 +1,61 @@
-# Shellium — проект архитектуры
+# Shellium — Architecture Proposal
 
-Статус: первоначальное предложение, pre-alpha. Документ описывает запланированное на тот момент поведение, а не перечень поставленных возможностей.
+Status: initial proposal, pre-alpha. This document describes planned behavior at the time it was written, not a list of shipped capabilities.
 
-## Область применения и принципы
+## Scope and principles
 
-В первую очередь Windows 10/11 x64; Windows PowerShell 5.1 и PowerShell 7; CMD; Windows Terminal и классическая консоль. Без патчинга системных бинарников, повышения прав по умолчанию, сетевых зависимостей или телеметрии для ядра. Хост терминала управляет шрифтом, фоном, прозрачностью и отрисовкой окна; оболочка — приглашением, вводом и выполнением команд. Shellium не должен заменять их по умолчанию.
+Primary targets: Windows 10/11 x64; Windows PowerShell 5.1 and PowerShell 7; CMD; Windows Terminal and the classic console. No patching of system binaries, default privilege elevation, network dependencies, or core telemetry. The terminal host controls fonts, background, transparency, and window rendering; the shell controls the prompt, input, and command execution. Shellium must not replace either by default.
 
-## Компоненты
+## Components
 
-- shellium-cli: разбор команд, диагностика, явное изменение конфигурации и предпросмотр.
-- shellium-core: версионированная конфигурация, пути, выбор профиля, модель возможностей и ошибки.
-- shellium-render: чистая отрисовка типизированных сегментов обычным текстом или поддерживаемыми ANSI-последовательностями; очистка строк пользователя, пути и Git от управляющих символов и escape-последовательностей; сброс стилей; ASCII-режим.
-- shellium-integrations: включение и восстановление для конкретной оболочки; отдельный генератор фрагментов Windows Terminal.
-- shellium-studio (позднее): TUI-редактор на основе общих валидации и отрисовки.
-- Поставщики данных (позднее): текущий каталог, пользователь, время, Git, версии сред выполнения и системные показатели; ограниченная задержка, кэширование дорогих запросов, без произвольных команд из тем.
+- shellium-cli: command parsing, diagnostics, explicit configuration changes, and preview.
+- shellium-core: versioned configuration, paths, profile selection, capability model, and errors.
+- shellium-render: pure rendering of typed segments as plain text or supported ANSI sequences; sanitization of user strings, paths, and Git data against control characters and escape sequences; style reset; ASCII mode.
+- shellium-integrations: enablement and restoration for each shell; separate Windows Terminal fragment generator.
+- shellium-studio (later): TUI editor built on shared validation and rendering.
+- Data providers (later): current directory, user, time, Git, runtime versions, and system metrics; bounded latency, caching of expensive queries, no arbitrary commands from themes.
 
-Начать с одного Rust-пакета с границами модулей; разделить на workspace-крейты после стабилизации интерфейсов. Предлагаемые зависимости: clap, serde, toml и подходящая библиотека путей/API Windows после проверки совместимости и зависимостей.
+Start with a single Rust package with module boundaries; split into workspace crates after interfaces stabilize. Proposed dependencies: clap, serde, toml, and a suitable path/Windows API library after compatibility and dependency review.
 
-## Матрица интеграций
+## Integration matrix
 
-| Среда | Начальный уровень | Позднее |
+| Environment | Initial level | Later |
 |---|---|---|
-| PowerShell 5.1/7 | Явный сессионный hook приглашения; сохранение прежнего приглашения и резервный режим при ошибках | Управляемый блок профиля текущего пользователя, PSReadLine |
-| CMD | Нативные подстановки PROMPT; сессионный batch-скрипт | Отдельно устанавливаемый Lua-адаптер Clink; без автоматического внедрения и изменений AutoRun |
-| Windows Terminal | Отдельные пользовательские JSON-фрагменты профилей и схем Shellium | Настройки внешнего вида с учётом возможностей хоста |
-| Классическая консоль | Обычный текст и обнаружение поддержки VT | Настройки хоста по возможности и с явным согласием |
+| PowerShell 5.1/7 | Explicit session prompt hook; preserve the previous prompt and provide fallback on errors | Managed current-user profile block, PSReadLine |
+| CMD | Native PROMPT substitutions; session batch script | Separately installable Clink Lua adapter; no automatic injection or AutoRun changes |
+| Windows Terminal | Separate user JSON profile fragments and Shellium schemas | Appearance settings based on host capabilities |
+| Classic console | Plain text and VT support detection | Host settings where possible and with explicit consent |
 
-Нативный CMD не поддерживает произвольные динамические сегменты без расширения. Фрагменты Windows Terminal не могут универсально переопределять произвольные профили пользователя. Не следует обещать одинаковый функционал везде. Дочерний процесс не может изменить окружение родительской оболочки: включение выполняется внутри оболочки проверенным скриптом или модулем. По возможности сохранять статус PowerShell и отдельно проверять нативные коды завершения.
+Native CMD does not support arbitrary dynamic segments without an extension. Windows Terminal fragments cannot universally override arbitrary user profiles. Do not promise identical functionality everywhere. A child process cannot change its parent shell's environment: enablement must happen inside the shell through a verified script or module. Preserve PowerShell status where possible and check native exit codes separately.
 
-## Модель данных
+## Data model
 
-Предлагаемый корень: %LOCALAPPDATA%/Shellium (явное переопределение для portable и тестов). Файлы: shellium.toml, themes/, profiles/, state/. Обязательны поля версии, валидация перед использованием, отказ от неизвестных ключей с понятными ошибками. Конфигурация локальная и декларативная. На первом этапе нет выполнения команд, eval, удалённого импорта или загрузки плагинов. Профили выбирают тему и поставщиков; темы объявляют сегменты, цвета и разделители. Никаких сырых escape-последовательностей в значениях темы.
+Proposed root: %LOCALAPPDATA%/Shellium (explicit override for portable use and tests). Files: shellium.toml, themes/, profiles/, state/. Version fields are required; validate before use; reject unknown keys with clear errors. Configuration is local and declarative. Initially, no command execution, eval, remote import, or plugin loading. Profiles select a theme and providers; themes declare segments, colors, and separators. No raw escape sequences in theme values.
 
-## Контракт CLI (план)
+## CLI contract (planned)
 
 - shellium --version, --help
-- shellium doctor [--json] (без записи)
+- shellium doctor [--json] (read-only)
 - shellium config validate [--file PATH]
 - shellium theme list / preview NAME
-- Позднее: shellium init, install --shell, uninstall --shell, theme apply, profile switch, studio.
+- Later: shellium init, install --shell, uninstall --shell, theme apply, profile switch, studio.
 
-Человекочитаемый и машинный вывод разделены. Ошибки в stderr с ненулевым кодом. Обычный текст при перенаправлении, без неожиданного приветствия. Отсутствующая конфигурация использует встроенные значения; повреждённая вызывает понятную ошибку, а не молчаливую замену.
+Human-readable and machine output are separated. Errors go to stderr with a non-zero exit code. Plain text when redirected, with no unexpected greeting. Missing configuration uses built-in defaults; corrupted configuration produces a clear error instead of silently being replaced.
 
-## Безопасность и надёжность
+## Security and reliability
 
-Постоянная установка — отдельный этап. Предпросмотр точных изменений, резервное копирование исходных байтов и кодировки, атомарное применение там, где возможно, манифест владения с хешами, обнаружение внешних правок, отказ от небезопасной перезаписи и удаление только принадлежащих Shellium изменений. Никогда не ослаблять политику выполнения и не перезаписывать AutoRun/профили без предупреждения. Без секретов и содержимого истории в диагностике. Недоверенные темы — данные, а не код. При ошибках прежнее приглашение и выполнение команд должны оставаться доступными.
+Persistent installation is a separate phase. Preview exact changes, back up original bytes and encoding, apply atomically where possible, maintain an ownership manifest with hashes, detect external edits, refuse unsafe overwrites, and remove only Shellium-owned changes. Never weaken execution policy or overwrite AutoRun/profiles without warning. Diagnostics must not include secrets or history contents. Untrusted themes are data, not code. On errors, the previous prompt and command execution must remain available.
 
-## Приёмка и тестирование
+## Acceptance and testing
 
-Модульные тесты: проверка конфигурации и версии, обычная/ANSI-отрисовка, очистка escape-последовательностей, Unicode и резервный режим. Интеграционные: чистые временные каталоги, отсутствие записи doctor/preview, некорректный ввод, пути с пробелами и не-ASCII. Windows CI: форматирование, Clippy и cargo test; smoke-тесты Windows PowerShell 5.1, pwsh и CMD после появления адаптеров. Ручная матрица Windows 10/11 и хостов перед признанием интеграции стабильной. Задержку приглашения необходимо измерять: цель — менее 50 мс для прогретого p95 стандартного приглашения после появления адаптеров.
+Unit tests: configuration and version validation, plain/ANSI rendering, escape-sequence sanitization, Unicode, and fallback mode. Integration tests: clean temporary directories, no writes by doctor/preview, invalid input, paths with spaces and non-ASCII characters. Windows CI: formatting, Clippy, and cargo test; smoke tests for Windows PowerShell 5.1, pwsh, and CMD after adapters exist. Manual Windows 10/11 and host matrix before declaring an integration stable. Measure prompt latency: target is under 50 ms for warmed p95 standard prompts after adapters are available.
 
-## Источники
+## References
 
-- [Microsoft: интеграция оболочки](https://learn.microsoft.com/en-us/windows/terminal/tutorials/shell-integration)
-- [Microsoft: JSON-фрагменты](https://learn.microsoft.com/en-us/windows/terminal/json-fragment-extensions)
-- [Документация Clink](https://chrisant996.github.io/clink/)
+- [Microsoft: Shell integration](https://learn.microsoft.com/en-us/windows/terminal/tutorials/shell-integration)
+- [Microsoft: JSON fragment extensions](https://learn.microsoft.com/en-us/windows/terminal/json-fragment-extensions)
+- [Clink documentation](https://chrisant996.github.io/clink/)
 
-## Открытые решения
+## Open decisions
 
-Утвердить лицензию, точную схему конфигурации, ресурсы тем и шрифты, политику дополнительной зависимости Clink перед соответствующими выпусками. Это предложение не включает сторонний код.
+Approve the license, exact configuration schema, theme assets and fonts, and Clink optional-dependency policy before relevant releases. This proposal does not include third-party code.
